@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aula Divertida - Português Brasil 🇧🇷</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap');
+    
+    body {
+      font-family: 'Fredoka', sans-serif;
+      background: radial-gradient(circle at top, #bbf7d0 0%, #86efac 45%, #4ade80 100%);
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    .btn-game {
+      transition: all 0.13s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 5px 0 rgba(0,0,0,0.22), 0 8px 14px rgba(0,0,0,0.12);
+    }
+    .btn-game:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(4px) scale(0.98);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.22), 0 3px 6px rgba(0,0,0,0.12);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+      75% { transform: scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .animate-pop { animation: popIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(3deg); }
+    }
+    .animate-float { animation: floatSlow 3s ease-in-out infinite; }
+
+    @keyframes shakeFriendly {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px) rotate(-3deg); }
+      40%, 80% { transform: translateX(7px) rotate(3deg); }
+    }
+    .animate-shake { animation: shakeFriendly 0.38s ease-in-out; }
+
+    @keyframes chompEat {
+      0%, 100% { transform: scale(1); }
+      30% { transform: scale(1.28) rotate(-8deg); }
+      65% { transform: scale(0.92) rotate(8deg); }
+    }
+    .animate-chomp { animation: chompEat 0.65s ease-in-out 2; }
+
+    @keyframes bubbleFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.04); }
+    }
+    .animate-bubble { animation: bubbleFloat 2.4s ease-in-out infinite; }
+
+    .perspective { perspective: 1000px; }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .card-flipped { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .card-back { transform: rotateY(180deg); }
+
+    .magic-curtain {
+      background: repeating-linear-gradient(45deg, #312e81, #312e81 14px, #4338ca 14px, #4338ca 28px);
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.5);
+    }
+
+    .cloud {
+      position: fixed;
+      background: rgba(255, 255, 255, 0.45);
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #roulette-wheel {
+      transition: transform 3.8s cubic-bezier(0.15, 0.85, 0.22, 1);
+    }
+
+    .scene-stage {
+      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 65%, #86efac 65%, #4ade80 100%);
+      border: 4px solid #ffffff;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.08), 0 8px 18px rgba(0, 0, 0, 0.1);
+    }
+    .magnetic-slot {
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border: 3px dashed #94a3b8;
+      background: rgba(241, 245, 249, 0.9);
+    }
+    .magnetic-slot.active-next {
+      border-color: #f59e0b;
+      background: #fef3c7;
+      transform: scale(1.03);
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
+    }
+    .magnetic-slot.filled {
+      border-style: solid;
+      border-color: #10b981;
+    }
+    .karaoke-active {
+      background: #facc15 !important;
+      color: #422006 !important;
+      transform: scale(1.1) translateY(-4px) !important;
+      border-color: #ca8a04 !important;
+      box-shadow: 0 10px 20px rgba(234, 179, 8, 0.45) !important;
+    }
+
+    @keyframes actorJump {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      40% { transform: translate(24px, -38px) scale(1.15) rotate(8deg); }
+      70% { transform: translate(45px, -6px) scale(1.05); }
+    }
+    @keyframes actorWave {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-14deg) scale(1.15); }
+      50% { transform: rotate(14deg) scale(1.2); }
+      75% { transform: rotate(-10deg) scale(1.15); }
+    }
+    @keyframes actorEat {
+      0%, 100% { transform: scale(1); }
+      30%, 70% { transform: scale(1.22) rotate(-8deg); }
+      50% { transform: scale(0.95) rotate(8deg); }
+    }
+    .anim-jump { animation: actorJump 1.4s ease-in-out infinite; }
+    .anim-wave { animation: actorWave 1.2s ease-in-out infinite; }
+    .anim-eat { animation: actorEat 1.1s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 relative">
+
+  <div class="cloud w-40 h-14 top-8 left-6 animate-float"></div>
+  <div class="cloud w-56 h-16 bottom-10 right-8 animate-float" style="animation-delay: 1.5s;"></div>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 1: INICIO / SELECCIÓN DE MODO                                -->
+  <!-- ===================================================================== -->
+  <div id="screen-login" class="relative z-10 w-full max-w-md bg-white/95 backdrop-blur rounded-[2rem] shadow-2xl p-6 text-center border-4 border-white animate-pop">
+    <div class="text-6xl mb-1 animate-float inline-block">🦜🇧🇷</div>
+    <h1 class="text-3xl sm:text-4xl font-bold text-green-700 tracking-tight mb-1">Aula de Português</h1>
+    <p class="text-gray-500 font-medium mb-5">¡Jugá, escuchá y aprendé!</p>
+
+    <div class="bg-gradient-to-b from-sky-50 to-blue-100 p-4 rounded-3xl mb-4 border-2 border-blue-200 shadow-inner">
+      <h2 class="text-lg font-bold text-blue-800 mb-2">🎮 Entrar a Clase en Vivo</h2>
+      <input id="student-name" type="text" placeholder="Tu nombre (ej. Mateo)" class="w-full p-3 rounded-2xl border-2 border-blue-300 text-center text-lg font-bold text-gray-800 mb-2 focus:outline-none focus:border-blue-500" />
+      <input id="room-code-input" type="number" placeholder="Código de sala (ej. 1234)" class="w-full p-3 rounded-2xl border-2 border-blue-300 text-center text-xl font-bold tracking-widest text-blue-700 mb-3 focus:outline-none focus:border-blue-500" />
+      <button onclick="playSfx('pop'); joinAsStudent()" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 rounded-2xl text-lg btn-game">
+        ¡Entrar con la Profe! 🚀
+      </button>
+    </div>
+
+    <button onclick="playSfx('win'); startSoloPractice()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-3.5 rounded-2xl text-lg btn-game mb-3">
+      🧸 Jugar Solo (Práctica en Casa)
+    </button>
+
+    <button onclick="playSfx('pop'); createRoomAsTeacher()" class="w-full bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold py-3 rounded-2xl text-base btn-game">
+      👩‍🏫 Crear Sala (Soy la Profe)
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 2: PANEL DE LA PROFESORA (MODERADOR)                         -->
+  <!-- ===================================================================== -->
+  <div id="screen-teacher" class="hidden relative z-10 w-full max-w-5xl bg-white/95 backdrop-blur rounded-[2rem] shadow-2xl p-5 sm:p-6 border-4 border-amber-300 animate-pop">
+    <div class="flex flex-wrap justify-between items-center border-b-2 border-gray-100 pb-4 mb-4 gap-3">
+      <div>
+        <span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Panel de Control • Letícia</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mt-1 flex items-center gap-2">
+          Sala: <span id="teacher-room-code" class="bg-green-100 text-green-700 px-3.5 py-0.5 rounded-2xl text-2xl sm:text-3xl tracking-widest border-2 border-green-300">----</span>
+        </h2>
+      </div>
+      <!-- Selector de los 16 Juegos -->
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="playSfx('pop'); setGameMode('memotest')" id="btn-mode-memotest" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-amber-500 text-white btn-game">🎨 Memotest</button>
+        <button onclick="playSfx('pop'); setGameMode('dobble')" id="btn-mode-dobble" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🎯 Dobble</button>
+        <button onclick="playSfx('pop'); setGameMode('desaparecio')" id="btn-mode-desaparecio" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🙈 ¿Qué sumió?</button>
+        <button onclick="playSfx('pop'); setGameMode('roleta')" id="btn-mode-roleta" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🎡 Ruleta (20)</button>
+        <button onclick="playSfx('pop'); setGameMode('caza')" id="btn-mode-caza" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🧭 Tesoro / Simón</button>
+        <button onclick="playSfx('pop'); setGameMode('frases')" id="btn-mode-frases" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">💬 Frases Diarias</button>
+        <button onclick="playSfx('pop'); setGameMode('numeros')" id="btn-mode-numeros" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🔢 Conte 1-10</button>
+        <button onclick="playSfx('pop'); setGameMode('silabas')" id="btn-mode-silabas" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🫧 Sílabas</button>
+        <button onclick="playSfx('pop'); setGameMode('sons')" id="btn-mode-sons" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🦁 Sons</button>
+        <button onclick="playSfx('pop'); setGameMode('alimentar')" id="btn-mode-alimentar" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🍽️ Alimentar</button>
+        <button onclick="playSfx('pop'); setGameMode('habitat')" id="btn-mode-habitat" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🏠 Onde Mora?</button>
+        <button onclick="playSfx('pop'); setGameMode('cores')" id="btn-mode-cores" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🧪 Cores</button>
+        <button onclick="playSfx('pop'); setGameMode('perguntas')" id="btn-mode-perguntas" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">🗣️ Perguntas ✨</button>
+        <button onclick="playSfx('pop'); setGameMode('plural')" id="btn-mode-plural" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">👥 Sing/Plural ✨</button>
+        <button onclick="playSfx('pop'); setGameMode('saudacoes')" id="btn-mode-saudacoes" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">👋 Saudações ✨</button>
+        <button onclick="playSfx('pop'); setGameMode('calendario')" id="btn-mode-calendario" class="px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game">📅 Dias/Meses ✨</button>
+      </div>
+    </div>
+
+    <!-- CONTROLES JUEGO 1: MEMOTEST POR COLORES -->
+    <div id="teacher-controls-memotest" class="mb-5 bg-teal-50 p-4 rounded-3xl border-2 border-teal-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-bold text-teal-900 text-lg">🎨 Memotest por Colores:</h3>
+          <select id="memo-cat" class="bg-white border-2 border-teal-300 rounded-xl px-2.5 py-1 font-bold text-sm text-teal-800">
+            <option value="todos">🌈 Todo Variado</option>
+            <option value="silvestres">🦁 Animais Silvestres</option>
+            <option value="aquaticos">🐳 Animais Aquáticos</option>
+            <option value="transporte">🚗 Meios de Transporte</option>
+            <option value="casa">🛋️ Objetos de Casa</option>
+            <option value="roupas">👕 Roupas</option>
+            <option value="comidas">🍎 Comidas</option>
+          </select>
+          <select id="memo-size" class="bg-white border-2 border-teal-300 rounded-xl px-2.5 py-1 font-bold text-sm text-teal-800">
+            <option value="3">6 cartas (3 pares)</option>
+            <option value="4">8 cartas (4 pares)</option>
+            <option value="6">12 cartas (6 pares)</option>
+          </select>
+        </div>
+        <button onclick="playSfx('pop'); startNewMemotest()" class="bg-teal-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🔄 Mezclar Nuevo</button>
+      </div>
+      <p class="text-xs text-teal-700 mb-3">El alumno dice <i>"Abre a amarela e a verde!"</i>. Podés tocar las cartas vos desde acá o darle el turno al alumno:</p>
+      <div id="teacher-memotest-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 2: DOBBLE -->
+    <div id="teacher-controls-dobble" class="hidden mb-5 bg-orange-50 p-4 rounded-3xl border-2 border-orange-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="font-bold text-orange-900 text-lg">🎯 Dobble Visual (¡Encontrá el repetido!)</h3>
+        <button onclick="playSfx('pop'); startNewDobble()" class="bg-orange-500 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🎲 Siguiente Tarjeta Dobble</button>
+      </div>
+      <div id="teacher-dobble-preview" class="text-center p-3 bg-white rounded-2xl border border-orange-200"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 3: ¿QUÉ DESAPARECIÓ? -->
+    <div id="teacher-controls-desaparecio" class="hidden mb-5 bg-purple-50 p-4 rounded-3xl border-2 border-purple-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <h3 class="font-bold text-purple-900 text-lg">🙈 ¿Qué sumió?</h3>
+          <select id="disappear-cat" onchange="startNewDisappearRound()" class="bg-white border-2 border-purple-300 rounded-xl px-2.5 py-1 font-bold text-sm text-purple-800">
+            <option value="todos">🌈 Mezclado</option>
+            <option value="silvestres">🦁 Silvestres</option>
+            <option value="aquaticos">🐳 Aquáticos</option>
+            <option value="transporte">🚗 Transporte</option>
+            <option value="casa">🛋️ Casa</option>
+            <option value="roupas">👕 Roupas</option>
+            <option value="comidas">🍎 Comidas</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="playSfx('pop'); startNewDisappearRound()" class="bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-sm btn-game">1. Mostrar 4</button>
+          <button onclick="playSfx('magic'); hideOneObject()" class="bg-rose-500 text-white font-bold px-3.5 py-2 rounded-xl text-sm btn-game">2. ¡Ocultar 1! 🙈</button>
+          <button onclick="playSfx('win'); revealMissingObject()" class="bg-sky-500 text-white font-bold px-3.5 py-2 rounded-xl text-sm btn-game">3. Revelar 🎉</button>
+        </div>
+      </div>
+      <div id="teacher-preview-items" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 4: RULETA DE DESAFÍOS -->
+    <div id="teacher-controls-roleta" class="hidden mb-5 bg-pink-50 p-4 rounded-3xl border-2 border-pink-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="font-bold text-pink-900 text-lg">🎡 Roleta de Desafios (20 Desafíos)</h3>
+        <button onclick="spinRoulette()" class="bg-pink-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm btn-game">🎰 ¡Girar Ruleta en todas las pantallas!</button>
+      </div>
+      <div id="teacher-roulette-result" class="bg-white p-4 rounded-2xl border border-pink-200 text-center font-bold text-pink-800 text-lg">
+        Apretá "Girar Ruleta" para lanzar un desafío en portugués
+      </div>
+    </div>
+
+    <!-- CONTROLES JUEGO 5: CAÇA AO TESOURO / SIMÓN DICE -->
+    <div id="teacher-controls-caza" class="hidden mb-5 bg-amber-50 p-4 rounded-3xl border-2 border-amber-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="font-bold text-amber-900 text-lg">🧭 Caça ao Tesouro & O Mestre Mandou (18 órdenes)</h3>
+        <div class="flex gap-2">
+          <button onclick="playSfx('pop'); nextMission('tesouro')" class="bg-amber-600 text-white font-bold px-3.5 py-2 rounded-xl text-sm btn-game">🔍 Nueva Búsqueda (Tesoro)</button>
+          <button onclick="playSfx('pop'); nextMission('simon')" class="bg-indigo-600 text-white font-bold px-3.5 py-2 rounded-xl text-sm btn-game">🗣️ Nuevo Simón Dice</button>
+        </div>
+      </div>
+      <div id="teacher-mission-preview" class="bg-white p-4 rounded-2xl border border-amber-200 text-center font-bold text-gray-800 text-lg">
+        Elegí una misión arriba para enviarla al celular del alumno
+      </div>
+    </div>
+
+    <!-- CONTROLES JUEGO 6: FRASES COTIDIANAS -->
+    <div id="teacher-controls-frases" class="hidden mb-5 bg-amber-50 p-4 rounded-3xl border-2 border-amber-300">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-amber-950 text-lg">💬 Frases Cotidianas</h3>
+          <p class="text-xs text-amber-800">El alumno ordena las 3 fichas para decir frases útiles de todos los días en portugués.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="playSfx('pop'); speakTeacherSentence()" class="bg-sky-500 text-white font-bold px-3.5 py-2 rounded-xl text-sm btn-game">🔊 Escuchar Frase</button>
+          <button onclick="playSfx('pop'); startNewSentenceRound()" class="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">➡️ Siguiente Frase</button>
+        </div>
+      </div>
+      <div id="teacher-frases-preview" class="bg-white p-4 rounded-2xl border-2 border-amber-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 7: CONTE 1-10 -->
+    <div id="teacher-controls-numeros" class="hidden mb-5 bg-indigo-50 p-4 rounded-3xl border-2 border-indigo-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-indigo-950 text-lg">🔢 Conte as Estrelas! (Números 1 a 10)</h3>
+          <p class="text-xs text-indigo-700">El alumno cuenta los objetos en pantalla y elige el número correcto en portugués.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewCountRound()" class="bg-indigo-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🎲 Nuevo Desafío</button>
+      </div>
+      <div id="teacher-numeros-preview" class="bg-white p-4 rounded-2xl border-2 border-indigo-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 8: SÍLABAS -->
+    <div id="teacher-controls-silabas" class="hidden mb-5 bg-sky-50 p-4 rounded-3xl border-2 border-sky-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-sky-950 text-lg">🫧 Completa a Palavra (Sílabas Iniciales)</h3>
+          <p class="text-xs text-sky-800">El alumno escucha la palabra y explota la burbuja con la sílaba inicial que falta.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewSyllableRound()" class="bg-sky-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🎲 Nueva Palabra</button>
+      </div>
+      <div id="teacher-silabas-preview" class="bg-white p-4 rounded-2xl border-2 border-sky-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 9: SONS -->
+    <div id="teacher-controls-sons" class="hidden mb-5 bg-lime-50 p-4 rounded-3xl border-2 border-lime-300">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-lime-950 text-lg">🦁 Adivinhe o Som!</h3>
+          <p class="text-xs text-lime-800">Suena una pista auditiva y el alumno elige qué animal u objeto hace ese ruido.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewSoundRound()" class="bg-lime-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🔊 Nuevo Sonido</button>
+      </div>
+      <div id="teacher-sons-preview" class="bg-white p-4 rounded-2xl border-2 border-lime-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 10: ALIMENTAR -->
+    <div id="teacher-controls-alimentar" class="hidden mb-5 bg-rose-50 p-4 rounded-3xl border-2 border-rose-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-rose-950 text-lg">🍽️ Hora do Lanche!</h3>
+          <p class="text-xs text-rose-800">El personaje dice qué comida quiere en portugués y el niño debe dársela.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewFeedRound()" class="bg-rose-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🍓 Nuevo Pedido</button>
+      </div>
+      <div id="teacher-alimentar-preview" class="bg-white p-4 rounded-2xl border-2 border-rose-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 11: ONDE MORA? -->
+    <div id="teacher-controls-habitat" class="hidden mb-5 bg-emerald-50 p-4 rounded-3xl border-2 border-emerald-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-emerald-950 text-lg">🏠 Onde Mora?</h3>
+          <p class="text-xs text-emerald-800">Vocabulario de hábitats y lugares en portugués.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewHabitatRound()" class="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🌍 Nuevo Personaje</button>
+      </div>
+      <div id="teacher-habitat-preview" class="bg-white p-4 rounded-2xl border-2 border-emerald-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 12: MISTURA DE CORES -->
+    <div id="teacher-controls-cores" class="hidden mb-5 bg-fuchsia-50 p-4 rounded-3xl border-2 border-fuchsia-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-fuchsia-950 text-lg">🧪 Laboratório de Cores</h3>
+          <p class="text-xs text-fuchsia-800">Se mezclan dos colores primarios y el alumno elige el color resultante.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewColorMixRound()" class="bg-fuchsia-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🎨 Nueva Mezcla</button>
+      </div>
+      <div id="teacher-cores-preview" class="bg-white p-4 rounded-2xl border-2 border-fuchsia-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 13 (NUEVO): PERGUNTAS E RESPOSTAS DO DIA A DIA -->
+    <div id="teacher-controls-perguntas" class="hidden mb-5 bg-cyan-50 p-4 rounded-3xl border-2 border-cyan-300">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-cyan-950 text-lg">🗣️ Perguntas e Respostas Divertidas</h3>
+          <p class="text-xs text-cyan-800">El niño escucha una pregunta del día a día y elige la respuesta correcta en portugués.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewPerguntaRound()" class="bg-cyan-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🎲 Nueva Pregunta</button>
+      </div>
+      <div id="teacher-perguntas-preview" class="bg-white p-4 rounded-2xl border-2 border-cyan-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 14 (NUEVO): SINGULAR E PLURAL -->
+    <div id="teacher-controls-plural" class="hidden mb-5 bg-violet-50 p-4 rounded-3xl border-2 border-violet-300">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-violet-950 text-lg">👥 Singular ou Plural?</h3>
+          <p class="text-xs text-violet-800">Enseñá a diferenciar uno (singular) de muchos (plural) con dibujos y artículos en portugués.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewPluralRound()" class="bg-violet-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-game">🎲 Nuevo Desafío</button>
+      </div>
+      <div id="teacher-plural-preview" class="bg-white p-4 rounded-2xl border-2 border-violet-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 15 (NUEVO): ADIVINHE A SAUDAÇÃO -->
+    <div id="teacher-controls-saudacoes" class="hidden mb-5 bg-yellow-50 p-4 rounded-3xl border-2 border-yellow-300">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-yellow-950 text-lg">👋 Adivinhe a Saudação!</h3>
+          <p class="text-xs text-yellow-800">Situaciones cotidianas (mañana, tarde, noche, despedida, agradecer) para elegir el saludo correcto.</p>
+        </div>
+        <button onclick="playSfx('pop'); startNewSaudacaoRound()" class="bg-yellow-500 text-yellow-950 font-bold px-4 py-2 rounded-xl text-sm btn-game">🎲 Nueva Situación</button>
+      </div>
+      <div id="teacher-saudacoes-preview" class="bg-white p-4 rounded-2xl border-2 border-yellow-200 text-center"></div>
+    </div>
+
+    <!-- CONTROLES JUEGO 16 (NUEVO): DIAS DA SEMANA E MESES DO ANO -->
+    <div id="teacher-controls-calendario" class="hidden mb-5 bg-red-50 p-4 rounded-3xl border-2 border-red-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-red-950 text-lg">📅 Dias da Semana e Meses do Ano</h3>
+          <p class="text-xs text-red-800">Adivinanzas divertidas para aprender los días y los meses en portugués.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="playSfx('pop'); startNewCalendarioRound('dias')" class="bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-sm btn-game">📆 Días de la semana</button>
+          <button onclick="playSfx('pop'); startNewCalendarioRound('meses')" class="bg-orange-500 text-white font-bold px-3.5 py-2 rounded-xl text-sm btn-game">🗓️ Meses del año</button>
+        </div>
+      </div>
+      <div id="teacher-calendario-preview" class="bg-white p-4 rounded-2xl border-2 border-red-200 text-center"></div>
+    </div>
+
+    <!-- Lista de Alumnos Conectados -->
+    <div class="bg-slate-50 p-4 rounded-3xl border-2 border-slate-200">
+      <h3 class="font-bold text-slate-700 mb-2.5 text-base">👦👧 Alumnos en vivo:</h3>
+      <div id="students-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+        <p class="text-gray-400 text-sm">Esperando que entren los alumnos con el código...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 3: VISTA DEL ALUMNO (EN VIVO O MODO PRÁCTICA SOLO)           -->
+  <!-- ===================================================================== -->
+  <div id="screen-student" class="hidden relative z-10 w-full max-w-xl bg-white/95 backdrop-blur rounded-[2rem] shadow-2xl p-5 sm:p-6 text-center border-4 border-sky-300 animate-pop">
+    <div class="flex justify-between items-center mb-4 bg-slate-100 p-2.5 rounded-2xl">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🦊</span>
+        <span id="display-student-name" class="font-bold text-base sm:text-lg text-slate-800"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="bg-amber-400 text-amber-950 px-3.5 py-1 rounded-xl font-bold text-base shadow-sm">
+          ⭐ <span id="display-student-score">0</span>
+        </div>
+        <button onclick="location.reload()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-xl text-xs font-bold">Salir</button>
+      </div>
+    </div>
+
+    <!-- BARRA DE SELECCIÓN SOLO PARA MODO "PRÁCTICA EN CASA" -->
+    <div id="solo-menu-bar" class="hidden mb-4 bg-emerald-50 p-3 rounded-2xl border-2 border-emerald-200">
+      <p class="text-xs font-bold text-emerald-800 uppercase mb-2">🧸 Modo Práctica Libre — Elegí tu juego:</p>
+      <div class="flex flex-wrap justify-center gap-1.5">
+        <button onclick="playSfx('pop'); initSoloGame('memotest')" class="bg-teal-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🎨 Memotest</button>
+        <button onclick="playSfx('pop'); initSoloGame('dobble')" class="bg-orange-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🎯 Dobble</button>
+        <button onclick="playSfx('pop'); initSoloGame('desaparecio')" class="bg-purple-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🙈 ¿Qué sumió?</button>
+        <button onclick="playSfx('pop'); initSoloGame('roleta')" class="bg-pink-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🎡 Ruleta</button>
+        <button onclick="playSfx('pop'); initSoloGame('frases')" class="bg-amber-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">💬 Frases</button>
+        <button onclick="playSfx('pop'); initSoloGame('numeros')" class="bg-indigo-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🔢 Conte 1-10</button>
+        <button onclick="playSfx('pop'); initSoloGame('silabas')" class="bg-sky-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🫧 Sílabas</button>
+        <button onclick="playSfx('pop'); initSoloGame('sons')" class="bg-lime-600 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🦁 Sons</button>
+        <button onclick="playSfx('pop'); initSoloGame('alimentar')" class="bg-rose-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🍽️ Alimentar</button>
+        <button onclick="playSfx('pop'); initSoloGame('habitat')" class="bg-emerald-600 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🏠 Onde Mora?</button>
+        <button onclick="playSfx('pop'); initSoloGame('cores')" class="bg-fuchsia-600 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🧪 Cores</button>
+        <button onclick="playSfx('pop'); initSoloGame('perguntas')" class="bg-cyan-600 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">🗣️ Perguntas</button>
+        <button onclick="playSfx('pop'); initSoloGame('plural')" class="bg-violet-600 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">👥 Sing/Plural</button>
+        <button onclick="playSfx('pop'); initSoloGame('saudacoes')" class="bg-yellow-500 text-yellow-950 font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">👋 Saudações</button>
+        <button onclick="playSfx('pop'); initSoloGame('calendario')" class="bg-red-500 text-white font-bold px-2.5 py-1.5 rounded-xl text-xs btn-game">📅 Dias/Meses</button>
+      </div>
+    </div>
+
+    <!-- JUEGO 1 ALUMNO: MEMOTEST -->
+    <div id="student-game-memotest" class="hidden">
+      <div id="student-memo-banner" class="py-2 px-3 rounded-2xl mb-4 font-bold text-base sm:text-lg">🎨 Memotest por Colores</div>
+      <div id="student-memotest-grid" class="grid grid-cols-3 gap-3"></div>
+      <button id="solo-memo-reset" onclick="playSfx('pop'); initSoloGame('memotest')" class="hidden mt-4 bg-teal-600 text-white font-bold px-5 py-2.5 rounded-xl btn-game">🔄 Jugar otra vez</button>
+    </div>
+
+    <!-- JUEGO 2 ALUMNO: DOBBLE -->
+    <div id="student-game-dobble" class="hidden">
+      <h2 class="text-xl sm:text-2xl font-bold text-orange-600 mb-1">🎯 ¡Encontrá el dibujo repetido!</h2>
+      <p class="text-xs text-gray-500 mb-3">Tocá el dibujo que aparece en las DOS tarjetas</p>
+      <div id="student-dobble-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center justify-items-center"></div>
+      <div id="student-dobble-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 3 ALUMNO: ¿QUÉ DESAPARECIÓ? -->
+    <div id="student-game-desaparecio" class="hidden">
+      <h2 id="student-instruction" class="text-2xl font-bold text-purple-700 mb-4">¡Mirá con atención! 👀</h2>
+      <div id="student-items-grid" class="grid grid-cols-2 gap-3.5 mb-4"></div>
+      <div id="student-answer-buttons" class="hidden animate-pop">
+        <p class="text-lg font-bold text-slate-700 mb-2.5">¿Cuál desapareció? ¡Tocalo!</p>
+        <div id="student-options-container" class="grid grid-cols-2 gap-3"></div>
+      </div>
+    </div>
+
+    <!-- JUEGO 4 ALUMNO: RULETA -->
+    <div id="student-game-roleta" class="hidden">
+      <h2 class="text-2xl font-bold text-pink-600 mb-3">🎡 Roleta de Desafios</h2>
+      <div class="relative w-56 h-56 mx-auto mb-4 flex items-center justify-center">
+        <div class="absolute -top-3 z-20 text-3xl">🔻</div>
+        <div id="roulette-wheel" class="w-52 h-52 rounded-full border-8 border-pink-500 shadow-xl flex items-center justify-center text-6xl bg-gradient-to-tr from-amber-200 via-pink-200 to-sky-200">🎯</div>
+      </div>
+      <div id="student-roulette-text" class="bg-pink-50 border-2 border-pink-300 rounded-2xl p-4 font-bold text-xl text-pink-900 min-h-[5rem] flex items-center justify-center">
+        Esperando que gire la ruleta...
+      </div>
+      <button id="solo-roulette-btn" onclick="spinSoloRoulette()" class="hidden mt-4 bg-pink-600 text-white font-bold px-6 py-3 rounded-2xl text-lg btn-game">🎰 ¡Girar Ruleta!</button>
+    </div>
+
+    <!-- JUEGO 5 ALUMNO: TESORO / SIMÓN -->
+    <div id="student-game-caza" class="hidden">
+      <div id="student-mission-card" class="bg-gradient-to-b from-amber-50 to-orange-100 border-4 border-amber-300 rounded-3xl p-6 animate-pop">
+        <div id="student-mission-badge" class="inline-block bg-amber-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase mb-2">Misión</div>
+        <div id="student-mission-emoji" class="text-7xl my-3 animate-float">🔍</div>
+        <h2 id="student-mission-pt" class="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">...</h2>
+        <p id="student-mission-es" class="text-sm text-gray-600 mb-5">...</p>
+        <button id="btn-mission-done" onclick="completeMission()" class="w-full bg-emerald-500 text-white font-bold py-4 rounded-2xl text-xl btn-game">
+          ✅ ¡Listo! ¡Lo hice! 🏆
+        </button>
+      </div>
+    </div>
+
+    <!-- JUEGO 6 ALUMNO: FRASES COTIDIANAS -->
+    <div id="student-game-frases" class="hidden">
+      <div class="flex justify-between items-center mb-2.5">
+        <span id="st-frase-category" class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-amber-300">💬 Frase del Día</span>
+        <button onclick="playSfx('pop'); repeatStudentSentence()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game flex items-center gap-1">
+          <span>🔊</span> <span>Escuchar</span>
+        </button>
+      </div>
+      <div class="scene-stage relative w-full h-36 sm:h-40 rounded-3xl mb-3 overflow-hidden flex items-end justify-around px-6 pb-3.5">
+        <div class="absolute top-2.5 left-4 text-2xl opacity-80">☁️</div>
+        <div id="st-scene-decor" class="absolute top-2.5 right-4 text-3xl opacity-90">☀️</div>
+        <div id="st-scene-subject" class="relative z-10 flex flex-col items-center transition-all">
+          <span id="st-scene-subject-emoji" class="text-6xl drop-shadow-md">👋</span>
+        </div>
+        <div id="st-scene-target" class="relative z-10 flex flex-col items-center transition-all">
+          <span id="st-scene-target-emoji" class="text-6xl drop-shadow-md">😊</span>
+        </div>
+      </div>
+      <div class="bg-sky-50 border border-sky-200 rounded-xl py-1.5 px-3 mb-2.5">
+        <p id="st-frase-meaning" class="text-xs sm:text-sm font-bold text-sky-900"></p>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <div id="st-slot-0" class="magnetic-slot h-24 rounded-2xl flex flex-col items-center justify-center p-1.5"></div>
+        <div id="st-slot-1" class="magnetic-slot h-24 rounded-2xl flex flex-col items-center justify-center p-1.5"></div>
+        <div id="st-slot-2" class="magnetic-slot h-24 rounded-2xl flex flex-col items-center justify-center p-1.5"></div>
+      </div>
+      <div id="st-sentence-bank" class="grid grid-cols-3 gap-2"></div>
+      <button id="solo-frases-next" onclick="playSfx('pop'); initSoloGame('frases')" class="hidden mt-4 w-full bg-emerald-500 text-white font-bold py-3 rounded-2xl text-base btn-game">➡️ Siguiente Frase</button>
+    </div>
+
+    <!-- JUEGO 7 ALUMNO: CONTE 1-10 -->
+    <div id="student-game-numeros" class="hidden">
+      <div class="flex justify-between items-center mb-2">
+        <span class="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-indigo-300">🔢 Conte 1 a 10</span>
+        <button onclick="playSfx('pop'); repeatCountPrompt()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Perguntar</button>
+      </div>
+      <h2 id="st-count-question" class="text-xl sm:text-2xl font-bold text-indigo-900 mb-3">Quantos você vê?</h2>
+      <div id="st-count-stage" class="min-h-[10rem] bg-gradient-to-b from-indigo-900 via-purple-900 to-indigo-800 border-4 border-indigo-300 rounded-3xl p-4 mb-4 flex flex-wrap items-center justify-center gap-2.5 shadow-inner"></div>
+      <div id="st-count-options" class="grid grid-cols-3 gap-2.5"></div>
+      <div id="st-count-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 8 ALUMNO: SÍLABAS -->
+    <div id="student-game-silabas" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="bg-sky-100 text-sky-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-sky-300">🫧 Completa a Palavra</span>
+        <button onclick="playSfx('pop'); repeatStudentSyllable()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Ouvir</button>
+      </div>
+      <div class="bg-gradient-to-b from-sky-50 to-blue-100 border-4 border-sky-200 rounded-3xl p-5 mb-4">
+        <div id="st-syl-emoji" class="text-7xl mb-2 animate-float inline-block">🍌</div>
+        <div class="flex items-center justify-center gap-2 text-3xl sm:text-4xl font-bold tracking-wider">
+          <span id="st-syl-slot" class="inline-flex items-center justify-center min-w-[4rem] h-14 px-3 rounded-2xl border-4 border-dashed border-amber-500 bg-amber-100 text-amber-600">?</span>
+          <span id="st-syl-rest" class="text-slate-800">-NA-NA</span>
+        </div>
+      </div>
+      <div id="st-syl-bubbles" class="grid grid-cols-3 gap-3 max-w-sm mx-auto"></div>
+      <div id="st-syl-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 9 ALUMNO: SONS -->
+    <div id="student-game-sons" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="bg-lime-100 text-lime-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-lime-300">🦁 Adivinhe o Som!</span>
+        <button onclick="playCurrentSoundClue()" class="bg-lime-600 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm btn-game">🔊 Ouvir de Novo</button>
+      </div>
+      <div class="bg-gradient-to-r from-lime-100 to-emerald-100 border-4 border-lime-300 rounded-3xl p-4 mb-4">
+        <div class="text-5xl mb-1 animate-float inline-block">👂🎶</div>
+        <h2 id="st-sound-clue-text" class="text-xl sm:text-2xl font-bold text-lime-950">"Au! Au! Au!"</h2>
+        <p class="text-xs font-bold text-lime-700 mt-1">Quem faz esse som?</p>
+      </div>
+      <div id="st-sound-options" class="grid grid-cols-2 gap-3"></div>
+      <div id="st-sound-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 10 ALUMNO: ALIMENTAR -->
+    <div id="student-game-alimentar" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="bg-rose-100 text-rose-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-rose-300">🍽️ Hora do Lanche!</span>
+        <button onclick="playSfx('pop'); repeatFeedPrompt()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Ouvir Pedido</button>
+      </div>
+      <div class="bg-gradient-to-b from-rose-50 to-orange-100 border-4 border-rose-300 rounded-3xl p-4 mb-4 flex items-center justify-center gap-4">
+        <div id="st-feed-character" class="text-7xl animate-float">🐵</div>
+        <div class="text-left">
+          <span class="bg-rose-500 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Com Fome!</span>
+          <h2 id="st-feed-prompt" class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Eu quero comer banana!</h2>
+        </div>
+      </div>
+      <div id="st-feed-grid" class="grid grid-cols-3 gap-2.5"></div>
+      <div id="st-feed-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 11 ALUMNO: ONDE MORA? -->
+    <div id="student-game-habitat" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-emerald-300">🏠 Onde Mora?</span>
+        <button onclick="playSfx('pop'); repeatHabitatPrompt()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Perguntar</button>
+      </div>
+      <div class="bg-gradient-to-b from-emerald-50 to-teal-100 border-4 border-emerald-300 rounded-3xl p-4 mb-4">
+        <div id="st-hab-emoji" class="text-7xl mb-1 animate-float inline-block">🐠</div>
+        <h2 id="st-hab-question" class="text-xl sm:text-2xl font-bold text-emerald-950">Onde mora o peixe?</h2>
+      </div>
+      <div id="st-hab-options" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      <div id="st-hab-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 12 ALUMNO: CORES -->
+    <div id="student-game-cores" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="bg-fuchsia-100 text-fuchsia-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-fuchsia-300">🧪 Mistura de Cores</span>
+        <button onclick="playSfx('pop'); repeatColorMixPrompt()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Ouvir</button>
+      </div>
+      <div class="bg-gradient-to-b from-fuchsia-50 to-purple-100 border-4 border-fuchsia-300 rounded-3xl p-4 mb-4">
+        <p id="st-mix-question" class="text-lg sm:text-xl font-bold text-fuchsia-950 mb-3">Azul + Amarelo = ?</p>
+        <div class="flex items-center justify-center gap-3 text-3xl font-bold">
+          <div id="st-mix-c1" class="w-16 h-16 rounded-full border-4 border-white shadow-md flex items-center justify-center text-white text-xs">Azul</div>
+          <span class="text-fuchsia-600">+</span>
+          <div id="st-mix-c2" class="w-16 h-16 rounded-full border-4 border-white shadow-md flex items-center justify-center text-slate-900 text-xs">Amarelo</div>
+          <span class="text-fuchsia-600">=</span>
+          <div id="st-mix-res" class="w-16 h-16 rounded-full border-4 border-dashed border-fuchsia-400 bg-white shadow-inner flex items-center justify-center text-2xl text-fuchsia-500">❓</div>
+        </div>
+      </div>
+      <div id="st-mix-options" class="grid grid-cols-3 gap-2.5"></div>
+      <div id="st-mix-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 13 ALUMNO (NUEVO): PERGUNTAS E RESPOSTAS -->
+    <div id="student-game-perguntas" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="bg-cyan-100 text-cyan-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-cyan-300">🗣️ Perguntas e Respostas</span>
+        <button onclick="playSfx('pop'); repeatPerguntaPrompt()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Escuchar</button>
+      </div>
+      <div class="bg-gradient-to-b from-cyan-50 to-sky-100 border-4 border-cyan-300 rounded-3xl p-5 mb-4">
+        <div id="st-perg-emoji" class="text-6xl mb-2 animate-float inline-block">👋</div>
+        <h2 id="st-perg-q" class="text-xl sm:text-2xl font-bold text-cyan-950">...</h2>
+        <p id="st-perg-es" class="text-xs font-bold text-cyan-700 mt-1">...</p>
+      </div>
+      <div id="st-perg-options" class="grid grid-cols-1 gap-2.5"></div>
+      <div id="st-perg-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 14 ALUMNO (NUEVO): SINGULAR E PLURAL -->
+    <div id="student-game-plural" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="bg-violet-100 text-violet-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-violet-300">👥 Singular ou Plural?</span>
+        <button onclick="playSfx('pop'); repeatPluralPrompt()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Ouvir</button>
+      </div>
+      <div class="bg-gradient-to-b from-violet-50 to-purple-100 border-4 border-violet-300 rounded-3xl p-5 mb-4">
+        <p class="text-xs font-bold text-violet-700 uppercase mb-2">¿Cuántos hay? Elegí la forma correcta:</p>
+        <div id="st-plu-emojis" class="text-6xl sm:text-7xl flex justify-center gap-2 flex-wrap"></div>
+      </div>
+      <div id="st-plu-options" class="grid grid-cols-2 gap-3"></div>
+      <div id="st-plu-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 15 ALUMNO (NUEVO): ADIVINHE A SAUDAÇÃO -->
+    <div id="student-game-saudacoes" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-yellow-300">👋 Adivinhe a Saudação!</span>
+        <button onclick="playSfx('pop'); repeatSaudacaoPrompt()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Pista</button>
+      </div>
+      <div class="bg-gradient-to-b from-yellow-50 to-amber-100 border-4 border-yellow-300 rounded-3xl p-5 mb-4">
+        <div id="st-sau-emoji" class="text-7xl mb-2 animate-float inline-block">🌅</div>
+        <h2 id="st-sau-situation" class="text-xl sm:text-2xl font-bold text-amber-950">...</h2>
+      </div>
+      <div id="st-sau-options" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      <div id="st-sau-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+
+    <!-- JUEGO 16 ALUMNO (NUEVO): DIAS DA SEMANA E MESES -->
+    <div id="student-game-calendario" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span id="st-cal-badge" class="bg-red-100 text-red-800 px-3 py-1 rounded-full font-bold text-xs sm:text-sm border border-red-300">📅 Calendário</span>
+        <button onclick="playSfx('pop'); repeatCalendarioPrompt()" class="bg-sky-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm btn-game">🔊 Escuchar</button>
+      </div>
+      <div class="bg-gradient-to-b from-red-50 to-orange-100 border-4 border-red-300 rounded-3xl p-5 mb-4">
+        <div id="st-cal-emoji" class="text-6xl mb-2 animate-float inline-block">📆</div>
+        <h2 id="st-cal-question" class="text-xl sm:text-2xl font-bold text-red-950">...</h2>
+        <p id="st-cal-es" class="text-xs font-bold text-red-700 mt-1">...</p>
+      </div>
+      <div id="st-cal-options" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      <div id="st-cal-feedback" class="mt-3 font-bold text-lg text-emerald-600"></div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBJzDYXZ2N92vMUFsk_vDFsrEnpSR9up7w",
+      authDomain: "test-aula-portugues.firebaseapp.com",
+      databaseURL: "https://test-aula-portugues-default-rtdb.firebaseio.com",
+      projectId: "test-aula-portugues",
+      storageBucket: "test-aula-portugues.firebasestorage.app",
+      messagingSenderId: "641327857131",
+      appId: "1:641327857131:web:e0bb9f4d42c47ced72edae",
+      measurementId: "G-FSTMCC083B"
+    };
+
+    // =========================================================================
+    // VOCABULARIO AMPLIADO (SILVESTRES, AQUÁTICOS, TRANSPORTE, CASA, ROUPAS...)
+    // =========================================================================
+    const VOCABULARIO = [
+      // Animais Silvestres
+      { id: 'leao', cat: 'silvestres', pt: 'O leão', emoji: '🦁' },
+      { id: 'elefante', cat: 'silvestres', pt: 'O elefante', emoji: '🐘' },
+      { id: 'girafa', cat: 'silvestres', pt: 'A girafa', emoji: '🦒' },
+      { id: 'macaco', cat: 'silvestres', pt: 'O macaco', emoji: '🐵' },
+      { id: 'tigre', cat: 'silvestres', pt: 'O tigre', emoji: '🐯' },
+      { id: 'zebra', cat: 'silvestres', pt: 'A zebra', emoji: '🦓' },
+      { id: 'jacare', cat: 'silvestres', pt: 'O jacaré', emoji: '🐊' },
+      { id: 'onca', cat: 'silvestres', pt: 'A onça', emoji: '🐆' },
+      { id: 'cobra', cat: 'silvestres', pt: 'A cobra', emoji: '🐍' },
+      { id: 'urso', cat: 'silvestres', pt: 'O urso', emoji: '🐻' },
+      // Animais Aquáticos
+      { id: 'peixe', cat: 'aquaticos', pt: 'O peixe', emoji: '🐠' },
+      { id: 'tubarao', cat: 'aquaticos', pt: 'O tubarão', emoji: '🦈' },
+      { id: 'baleia', cat: 'aquaticos', pt: 'A baleia', emoji: '🐳' },
+      { id: 'golfinho', cat: 'aquaticos', pt: 'O golfinho', emoji: '🐬' },
+      { id: 'polvo', cat: 'aquaticos', pt: 'O polvo', emoji: '🐙' },
+      { id: 'tartaruga', cat: 'aquaticos', pt: 'A tartaruga', emoji: '🐢' },
+      { id: 'caranguejo', cat: 'aquaticos', pt: 'O caranguejo', emoji: '🦀' },
+      { id: 'foca', cat: 'aquaticos', pt: 'A foca', emoji: '🦭' },
+      // Meios de Transporte
+      { id: 'carro', cat: 'transporte', pt: 'O carro', emoji: '🚗' },
+      { id: 'onibus', cat: 'transporte', pt: 'O ônibus', emoji: '🚌' },
+      { id: 'aviao', cat: 'transporte', pt: 'O avião', emoji: '✈️' },
+      { id: 'trem', cat: 'transporte', pt: 'O trem', emoji: '🚂' },
+      { id: 'bicicleta', cat: 'transporte', pt: 'A bicicleta', emoji: '🚲' },
+      { id: 'barco', cat: 'transporte', pt: 'O barco', emoji: '⛵' },
+      { id: 'moto', cat: 'transporte', pt: 'A moto', emoji: '🏍️' },
+      { id: 'helicoptero', cat: 'transporte', pt: 'O helicóptero', emoji: '🚁' },
+      // Objetos de Casa
+      { id: 'sofa', cat: 'casa', pt: 'O sofá', emoji: '🛋️' },
+      { id: 'cama', cat: 'casa', pt: 'A cama', emoji: '🛏️' },
+      { id: 'cadeira', cat: 'casa', pt: 'A cadeira', emoji: '🪑' },
+      { id: 'tv', cat: 'casa', pt: 'A televisão', emoji: '📺' },
+      { id: 'relogio', cat: 'casa', pt: 'O relógio', emoji: '⏰' },
+      { id: 'lampada', cat: 'casa', pt: 'A lâmpada', emoji: '💡' },
+      { id: 'livro', cat: 'casa', pt: 'O livro', emoji: '📖' },
+      { id: 'chave', cat: 'casa', pt: 'A chave', emoji: '🔑' },
+      // Roupas
+      { id: 'camiseta', cat: 'roupas', pt: 'A camiseta', emoji: '👕' },
+      { id: 'calca', cat: 'roupas', pt: 'A calça', emoji: '👖' },
+      { id: 'vestido', cat: 'roupas', pt: 'O vestido', emoji: '👗' },
+      { id: 'sapato', cat: 'roupas', pt: 'O sapato', emoji: '👟' },
+      { id: 'meia', cat: 'roupas', pt: 'A meia', emoji: '🧦' },
+      { id: 'casaco', cat: 'roupas', pt: 'O casaco', emoji: '🧥' },
+      { id: 'chapeu', cat: 'roupas', pt: 'O chapéu', emoji: '🧢' },
+      { id: 'oculos', cat: 'roupas', pt: 'Os óculos', emoji: '🕶️' },
+      // Comidas
+      { id: 'maca', cat: 'comidas', pt: 'A maçã', emoji: '🍎' },
+      { id: 'banana', cat: 'comidas', pt: 'A banana', emoji: '🍌' },
+      { id: 'sorvete', cat: 'comidas', pt: 'O sorvete', emoji: '🍦' },
+      { id: 'morango', cat: 'comidas', pt: 'O morango', emoji: '🍓' },
+      { id: 'bolo', cat: 'comidas', pt: 'O bolo', emoji: '🎂' },
+      { id: 'melancia', cat: 'comidas', pt: 'A melancia', emoji: '🍉' }
+    ];
+
+    const CARD_COLORS = [
+      { pt: 'Azul', bg: 'bg-blue-500', border: 'border-blue-300', text: 'text-white' },
+      { pt: 'Amarela', bg: 'bg-yellow-400', border: 'border-yellow-200', text: 'text-yellow-950' },
+      { pt: 'Verde', bg: 'bg-emerald-500', border: 'border-emerald-300', text: 'text-white' },
+      { pt: 'Roxa', bg: 'bg-purple-500', border: 'border-purple-300', text: 'text-white' },
+      { pt: 'Vermelha', bg: 'bg-rose-500', border: 'border-rose-300', text: 'text-white' },
+      { pt: 'Laranja', bg: 'bg-orange-500', border: 'border-orange-300', text: 'text-white' },
+      { pt: 'Rosa', bg: 'bg-pink-400', border: 'border-pink-200', text: 'text-white' },
+      { pt: 'Marrom', bg: 'bg-amber-800', border: 'border-amber-600', text: 'text-white' },
+      { pt: 'Preta', bg: 'bg-slate-800', border: 'border-slate-600', text: 'text-white' },
+      { pt: 'Cinza', bg: 'bg-gray-400', border: 'border-gray-200', text: 'text-gray-900' },
+      { pt: 'Turquesa', bg: 'bg-cyan-500', border: 'border-cyan-300', text: 'text-white' },
+      { pt: 'Dourada', bg: 'bg-amber-500', border: 'border-amber-300', text: 'text-white' }
+    ];
+
+    // =========================================================================
+    // RULETA DE DESAFÍOS (20 DESAFÍOS COMPLETOS)
+    // =========================================================================
+    const DESAFIOS_RULETA = [
+      { pt: 'Pule como um sapo 3 vezes! 🐸', es: '¡Saltá como un sapo 3 veces!' },
+      { pt: 'Imite o som de um cachorro! 🐶', es: '¡Imitá el sonido de un perro!' },
+      { pt: 'Toque no seu nariz e diga "Nariz"! 👃', es: '¡Tocate la nariz y decí "Nariz"!' },
+      { pt: 'Dê um sorriso bem grande! 😁', es: '¡Dá una sonrisa bien grande!' },
+      { pt: 'Bata palmas 5 vezes! 👏', es: '¡Aplaudí 5 veces!' },
+      { pt: 'Imite um leão bem bravo! 🦁', es: '¡Imitá un león bien bravo!' },
+      { pt: 'Voe como um pássaro! 🐦', es: '¡Volá como un pájaro!' },
+      { pt: 'Diga "Eu gosto de sorvete!" 🍦', es: '¡Decí "Me gusta el helado"!' },
+      { pt: 'Nade como um peixe! 🐠', es: '¡Nadá como un pez!' },
+      { pt: 'Conte até 5 em português! 🔢', es: '¡Contá hasta 5 en portugués!' },
+      { pt: 'Faça cara de sono! 😴', es: '¡Hacé cara de sueño!' },
+      { pt: 'Mande um beijo para a câmera! 😘', es: '¡Mandá un beso a la cámara!' },
+      { pt: 'Mostre algo AZUL perto de você! 🔵', es: '¡Mostrá algo AZUL cerca tuyo!' },
+      { pt: 'Pule em um pé só! 🦩', es: '¡Saltá en un solo pie!' },
+      { pt: 'Diga "Bom dia, tudo bem?" 🌞', es: '¡Decí "Buenos días, ¿todo bien?"!' },
+      { pt: 'Imite um macaco coçando a barriga! 🐵', es: '¡Imitá a un mono rascándose la panza!' },
+      { pt: 'Gire uma vez bem devagar! 🌀', es: '¡Girá una vez bien despacito!' },
+      { pt: 'Diga sua cor favorita em português! 🎨', es: '¡Decí tu color favorito en portugués!' },
+      { pt: 'Faça um coração com as mãos! ❤️', es: '¡Hacé un corazón con las manos!' },
+      { pt: 'Bata os pés no chão bem rápido! 👟', es: '¡Golpeá los pies en el piso bien rápido!' }
+    ];
+
+    const MISIONES_TESORO = [
+      { pt: 'Traga algo AZUL!', es: '¡Traé algo de color AZUL!', emoji: '🔵' },
+      { pt: 'Traga algo VERMELHO!', es: '¡Traé algo de color ROJO!', emoji: '🔴' },
+      { pt: 'Traga algo AMARELO!', es: '¡Traé algo de color AMARILLO!', emoji: '🟡' },
+      { pt: 'Traga um BRINQUEDO!', es: '¡Traé un JUGUETE!', emoji: '🧸' },
+      { pt: 'Traga um SAPATO!', es: '¡Traé un ZAPATO!', emoji: '👟' },
+      { pt: 'Traga uma COLHER!', es: '¡Traé una CUCHARA!', emoji: '🥄' },
+      { pt: 'Traga um LIVRO!', es: '¡Traé un LIBRO!', emoji: '📖' },
+      { pt: 'Traga uma MEIA!', es: '¡Traé una MEDIA!', emoji: '🧦' }
+    ];
+
+    // =========================================================================
+    // SIMÓN DICE / O MESTRE MANDOU (18 ÓRDENES)
+    // =========================================================================
+    const MISIONES_SIMON = [
+      { pt: 'O mestre mandou: Toque a CABEÇA!', es: 'Simón dice: ¡Tocate la CABEZA!', emoji: '🙆‍♂️' },
+      { pt: 'O mestre mandou: Levante as MÃOS!', es: 'Simón dice: ¡Levantá las MANOS!', emoji: '🙌' },
+      { pt: 'O mestre mandou: Feche os OLHOS!', es: 'Simón dice: ¡Cerrá los OJOS!', emoji: '😌' },
+      { pt: 'O mestre mandou: Mostre a LÍNGUA!', es: 'Simón dice: ¡Sacá la LENGUA!', emoji: '😛' },
+      { pt: 'O mestre mandou: Dê um ABRAÇO em você!', es: 'Simón dice: ¡Date un ABRAZO!', emoji: '🤗' },
+      { pt: 'O mestre mandou: Toque nas ORELHAS!', es: 'Simón dice: ¡Tocate las OREJAS!', emoji: '👂' },
+      { pt: 'O mestre mandou: Toque nos JOELHOS!', es: 'Simón dice: ¡Tocate las RODILLAS!', emoji: '🦵' },
+      { pt: 'O mestre mandou: Faça cara de BRAVO!', es: 'Simón dice: ¡Hacé cara de ENOJADO!', emoji: '😠' },
+      { pt: 'O mestre mandou: Faça cara de SURPRESO!', es: 'Simón dice: ¡Hacé cara de SORPRESA!', emoji: '😲' },
+      { pt: 'O mestre mandou: Acene dizendo TCHAU!', es: 'Simón dice: ¡Saludá diciendo CHAU!', emoji: '👋' },
+      { pt: 'O mestre mandou: Fique parado como ESTÁTUA!', es: 'Simón dice: ¡Quedate quieto como ESTATUA!', emoji: '🗿' },
+      { pt: 'O mestre mandou: Toque na BARRIGA!', es: 'Simón dice: ¡Tocate la PANZA!', emoji: '🤰' },
+      { pt: 'O mestre mandou: Pule duas vezes!', es: 'Simón dice: ¡Saltá dos veces!', emoji: '🦘' },
+      { pt: 'O mestre mandou: Dê uma gargalhada!', es: 'Simón dice: ¡Reíte fuerte!', emoji: '😂' },
+      { pt: 'O mestre mandou: Coloque as mãos na CINTURA!', es: 'Simón dice: ¡Manos en la CINTURA!', emoji: '🧍' },
+      { pt: 'O mestre mandou: Aponte para o TETO!', es: 'Simón dice: ¡Señalá el TECHO!', emoji: '👆' },
+      { pt: 'O mestre mandou: Faça silêncio (Shhh)!', es: 'Simón dice: ¡Hacé silencio (Shhh)!', emoji: '🤫' },
+      { pt: 'O mestre mandou: Dê um beijo na mão!', es: 'Simón dice: ¡Dale un beso a la mano!', emoji: '😚' }
+    ];
+
+    const FRASES_DB = [
+      { category: '👋 Saludar', meaning: '¡Buenos días, ¿todo bien?', subjectEmoji: '🌞', targetEmoji: '👋', decor: '🏫', animClass: 'anim-wave',
+        words: [{ text: 'Bom dia,', emoji: '🌞', color: 'bg-amber-400 border-amber-200 text-amber-950' }, { text: 'tudo', emoji: '😊', color: 'bg-sky-400 border-sky-200 text-sky-950' }, { text: 'bem?', emoji: '👍', color: 'bg-emerald-400 border-emerald-200 text-emerald-950' }] },
+      { category: '😋 Tengo Hambre', meaning: '¡Tengo hambre!', subjectEmoji: '🧒', targetEmoji: '🍎', decor: '🍽️', animClass: 'anim-eat',
+        words: [{ text: 'Eu', emoji: '🧒', color: 'bg-pink-400 border-pink-200 text-white' }, { text: 'estou com', emoji: '😋', color: 'bg-sky-400 border-sky-200 text-sky-950' }, { text: 'fome!', emoji: '🍎', color: 'bg-rose-500 border-rose-300 text-white' }] },
+      { category: '⚽ Quiero Jugar', meaning: '¿Vamos a jugar a la pelota?', subjectEmoji: '👦', targetEmoji: '⚽', decor: '🌳', animClass: 'anim-jump',
+        words: [{ text: 'Vamos', emoji: '🏃', color: 'bg-amber-400 border-amber-200 text-amber-950' }, { text: 'brincar', emoji: '🎉', color: 'bg-sky-400 border-sky-200 text-sky-950' }, { text: 'de bola?', emoji: '⚽', color: 'bg-emerald-400 border-emerald-200 text-emerald-950' }] },
+      { category: '👋 Despedirse', meaning: '¡Chau, hasta luego!', subjectEmoji: '👧', targetEmoji: '👋', decor: '🌈', animClass: 'anim-wave',
+        words: [{ text: 'Tchau,', emoji: '👋', color: 'bg-purple-500 border-purple-300 text-white' }, { text: 'até', emoji: '😊', color: 'bg-sky-400 border-sky-200 text-sky-950' }, { text: 'logo!', emoji: '🚀', color: 'bg-orange-400 border-orange-200 text-white' }] },
+      { category: '💧 Tengo Sed', meaning: '¡Quiero tomar agua!', subjectEmoji: '🧒', targetEmoji: '🥤', decor: '💧', animClass: 'anim-eat',
+        words: [{ text: 'Eu', emoji: '🧒', color: 'bg-indigo-400 border-indigo-200 text-white' }, { text: 'quero', emoji: '🙋', color: 'bg-sky-400 border-sky-200 text-sky-950' }, { text: 'beber água!', emoji: '🥤', color: 'bg-cyan-400 border-cyan-200 text-cyan-950' }] },
+      { category: '💛 Agradecer', meaning: '¡Muchas gracias, profe!', subjectEmoji: '🦊', targetEmoji: '👩‍🏫', decor: '⭐', animClass: 'anim-wave',
+        words: [{ text: 'Muito', emoji: '💖', color: 'bg-rose-400 border-rose-200 text-white' }, { text: 'obrigado,', emoji: '🙏', color: 'bg-amber-400 border-amber-200 text-amber-950' }, { text: 'profe!', emoji: '👩‍🏫', color: 'bg-emerald-400 border-emerald-200 text-emerald-950' }] }
+    ];
+
+    const PT_NUMBERS = [
+      { n: 1, word: 'Um' }, { n: 2, word: 'Dois' }, { n: 3, word: 'Três' }, { n: 4, word: 'Quatro' }, { n: 5, word: 'Cinco' },
+      { n: 6, word: 'Seis' }, { n: 7, word: 'Sete' }, { n: 8, word: 'Oito' }, { n: 9, word: 'Nove' }, { n: 10, word: 'Dez' }
+    ];
+    const COUNT_THEMES = [
+      { plural: 'macaquinhos', emoji: '🐵' }, { plural: 'estrelinhas', emoji: '⭐' }, { plural: 'maçãs', emoji: '🍎' },
+      { plural: 'sapinhos', emoji: '🐸' }, { plural: 'foguetes', emoji: '🚀' }
+    ];
+    const SILABAS_DB = [
+      { full: 'Banana', missing: 'BA', rest: '-NA-NA', emoji: '🍌', distractors: ['MA', 'PO'] },
+      { full: 'Gato', missing: 'GA', rest: '-TO', emoji: '🐱', distractors: ['BO', 'LU'] },
+      { full: 'Bola', missing: 'BO', rest: '-LA', emoji: '⚽', distractors: ['CA', 'PE'] },
+      { full: 'Casa', missing: 'CA', rest: '-SA', emoji: '🏠', distractors: ['SO', 'FU'] },
+      { full: 'Sapo', missing: 'SA', rest: '-PO', emoji: '🐸', distractors: ['TI', 'ME'] },
+      { full: 'Maçã', missing: 'MA', rest: '-ÇÃ', emoji: '🍎', distractors: ['BO', 'VI'] },
+      { full: 'Peixe', missing: 'PEI', rest: '-XE', emoji: '🐠', distractors: ['CA', 'LU'] },
+      { full: 'Carro', missing: 'CA', rest: '-RRO', emoji: '🚗', distractors: ['BO', 'SU'] }
+    ];
+    const SONS_DB = [
+      { id: 'cachorro', pt: 'O cachorro', emoji: '🐶', clue: 'Au! Au! Au!' },
+      { id: 'gato', pt: 'O gato', emoji: '🐱', clue: 'Miau! Miau!' },
+      { id: 'leao', pt: 'O leão', emoji: '🦁', clue: 'Roaaar! Grrrr!' },
+      { id: 'vaca', pt: 'A vaca', emoji: '🐮', clue: 'Muuuuu!' },
+      { id: 'sapo', pt: 'O sapo', emoji: '🐸', clue: 'Quá! Quá! Ribbit!' },
+      { id: 'passaro', pt: 'O pássaro', emoji: '🐦', clue: 'Piu! Piu! Piu!' },
+      { id: 'carro', pt: 'O carro', emoji: '🚗', clue: 'Bi! Bi! Vruuum!' },
+      { id: 'abelha', pt: 'A abelha', emoji: '🐝', clue: 'Bzzzzzz!' }
+    ];
+    const ALIMENTAR_DB = [
+      { charEmoji: '🐵', prompt: 'Eu quero comer banana!', targetId: 'banana', targetEmoji: '🍌', targetPt: 'A banana' },
+      { charEmoji: '🐰', prompt: 'Eu quero comer cenoura!', targetId: 'cenoura', targetEmoji: '🥕', targetPt: 'A cenoura' },
+      { charEmoji: '🐻', prompt: 'Eu quero comer maçã!', targetId: 'maca', targetEmoji: '🍎', targetPt: 'A maçã' },
+      { charEmoji: '🐸', prompt: 'Eu quero comer morango!', targetId: 'morango', targetEmoji: '🍓', targetPt: 'O morango' },
+      { charEmoji: '🦊', prompt: 'Eu quero comer melancia!', targetId: 'melancia', targetEmoji: '🍉', targetPt: 'A melancia' },
+      { charEmoji: '🐼', prompt: 'Eu quero comer sorvete!', targetId: 'sorvete', targetEmoji: '🍦', targetPt: 'O sorvete' }
+    ];
+    const FOOD_POOL = [
+      { id: 'banana', emoji: '🍌', pt: 'A banana' }, { id: 'cenoura', emoji: '🥕', pt: 'A cenoura' }, { id: 'maca', emoji: '🍎', pt: 'A maçã' },
+      { id: 'morango', emoji: '🍓', pt: 'O morango' }, { id: 'melancia', emoji: '🍉', pt: 'A melancia' }, { id: 'sorvete', emoji: '🍦', pt: 'O sorvete' }
+    ];
+    const HABITAT_DB = [
+      { emoji: '🐠', question: 'Onde mora o peixe?', correctId: 'mar', options: [{ id: 'mar', pt: 'No mar', emoji: '🌊' }, { id: 'ceu', pt: 'No céu', emoji: '☁️' }, { id: 'casa', pt: 'Na casa', emoji: '🏠' }] },
+      { emoji: '🐦', question: 'Onde voa o pássaro?', correctId: 'ceu', options: [{ id: 'ceu', pt: 'No céu', emoji: '☁️' }, { id: 'mar', pt: 'No mar', emoji: '🌊' }, { id: 'fogo', pt: 'No fogo', emoji: '🔥' }] },
+      { emoji: '🐮', question: 'Onde mora a vaca?', correctId: 'fazenda', options: [{ id: 'fazenda', pt: 'Na fazenda', emoji: '🚜' }, { id: 'mar', pt: 'No mar', emoji: '🌊' }, { id: 'espaco', pt: 'Na lua', emoji: '🌙' }] },
+      { emoji: '🐵', question: 'Onde pula o macaco?', correctId: 'arvore', options: [{ id: 'arvore', pt: 'Na árvore', emoji: '🌳' }, { id: 'geladeira', pt: 'Na geladeira', emoji: '🧊' }, { id: 'mar', pt: 'No mar', emoji: '🌊' }] }
+    ];
+    const CORES_MIX_DB = [
+      { c1: { pt: 'Azul', bg: 'bg-blue-500', text: 'text-white' }, c2: { pt: 'Amarelo', bg: 'bg-yellow-400', text: 'text-slate-900' }, target: { id: 'verde', pt: 'Verde', bg: 'bg-emerald-500' },
+        options: [{ id: 'verde', pt: 'Verde', bg: 'bg-emerald-500' }, { id: 'roxo', pt: 'Roxo', bg: 'bg-purple-500' }, { id: 'laranja', pt: 'Laranja', bg: 'bg-orange-500' }] },
+      { c1: { pt: 'Vermelho', bg: 'bg-rose-500', text: 'text-white' }, c2: { pt: 'Amarelo', bg: 'bg-yellow-400', text: 'text-slate-900' }, target: { id: 'laranja', pt: 'Laranja', bg: 'bg-orange-500' },
+        options: [{ id: 'laranja', pt: 'Laranja', bg: 'bg-orange-500' }, { id: 'verde', pt: 'Verde', bg: 'bg-emerald-500' }, { id: 'azul', pt: 'Azul', bg: 'bg-blue-500' }] },
+      { c1: { pt: 'Azul', bg: 'bg-blue-500', text: 'text-white' }, c2: { pt: 'Vermelho', bg: 'bg-rose-500', text: 'text-white' }, target: { id: 'roxo', pt: 'Roxo', bg: 'bg-purple-500' },
+        options: [{ id: 'roxo', pt: 'Roxo', bg: 'bg-purple-500' }, { id: 'amarelo', pt: 'Amarelo', bg: 'bg-yellow-400' }, { id: 'verde', pt: 'Verde', bg: 'bg-emerald-500' }] }
+    ];
+
+    // =========================================================================
+    // NUEVO JUEGO 13: PERGUNTAS E RESPOSTAS DO DIA A DIA
+    // =========================================================================
+    const PERGUNTAS_DB = [
+      { emoji: '👋', q: 'Oi! Tudo bem?', es: '¡Hola! ¿Todo bien?', correct: 'Tudo ótimo, obrigado!', options: ['Tudo ótimo, obrigado!', 'Eu sou um elefante!', 'Boa noite, até amanhã!'] },
+      { emoji: '😋', q: 'Você está com fome?', es: '¿Tenés hambre?', correct: 'Sim, quero comer uma maçã!', options: ['Sim, quero comer uma maçã!', 'Meu nome é azul.', 'O carro voa no mar.'] },
+      { emoji: '⚽', q: 'Você quer brincar agora?', es: '¿Querés jugar ahora?', correct: 'Sim! Vamos brincar!', options: ['Sim! Vamos brincar!', 'Eu estou dormindo.', 'Tenho um sapato verde.'] },
+      { emoji: '💧', q: 'O que você bebe quando tem sede?', es: '¿Qué tomás cuando tenés sed?', correct: 'Eu bebo água!', options: ['Eu bebo água!', 'Eu bebo um sofá!', 'Eu bebo uma camiseta!'] },
+      { emoji: '😴', q: 'Onde você dorme de noite?', es: '¿Dónde dormís de noche?', correct: 'Eu durmo na cama!', options: ['Eu durmo na cama!', 'Eu durmo no ônibus!', 'Eu durmo na bola!'] },
+      { emoji: '🌞', q: 'O que você diz quando acorda?', es: '¿Qué decís cuando te despertás?', correct: 'Bom dia!', options: ['Bom dia!', 'Boa noite!', 'Tchau!'] },
+      { emoji: '🌧️', q: 'O que você usa quando está frio?', es: '¿Qué usás cuando hace frío?', correct: 'Eu uso um casaco!', options: ['Eu uso um casaco!', 'Eu uso uma melancia!', 'Eu uso um peixe!'] }
+    ];
+
+    // =========================================================================
+    // NUEVO JUEGO 14: SINGULAR E PLURAL
+    // =========================================================================
+    const PLURAL_DB = [
+      { emoji: '🐱', singular: 'O gato', plural: 'Os gatos' },
+      { emoji: '🐶', singular: 'O cachorro', plural: 'Os cachorros' },
+      { emoji: '🍎', singular: 'A maçã', plural: 'As maçãs' },
+      { emoji: '🚗', singular: 'O carro', plural: 'Os carros' },
+      { emoji: '⚽', singular: 'A bola', plural: 'As bolas' },
+      { emoji: '🐟', singular: 'O peixe', plural: 'Os peixes' },
+      { emoji: '🍌', singular: 'A banana', plural: 'As bananas' },
+      { emoji: '👕', singular: 'A camiseta', plural: 'As camisetas' },
+      { emoji: '🦁', singular: 'O leão', plural: 'Os leões' }
+    ];
+
+    // =========================================================================
+    // NUEVO JUEGO 15: ADIVINHE A SAUDAÇÃO
+    // =========================================================================
+    const SAUDACOES_DB = [
+      { emoji: '🌅', situation: 'El sol recién sale por la mañana. ¿Qué decís?', correct: 'Bom dia!', options: ['Bom dia!', 'Boa noite!', 'Tchau!'] },
+      { emoji: '☀️', situation: 'Es después de almorzar, a la tarde. ¿Qué decís?', correct: 'Boa tarde!', options: ['Boa tarde!', 'Bom dia!', 'Muito obrigado!'] },
+      { emoji: '🌙', situation: 'Ya es de noche y te vas a dormir. ¿Qué decís?', correct: 'Boa noite!', options: ['Boa noite!', 'Oi, tudo bem?', 'Bom dia!'] },
+      { emoji: '👋', situation: 'Termina la clase y te despedís de la profe. ¿Qué decís?', correct: 'Tchau, até logo!', options: ['Tchau, até logo!', 'Bom dia!', 'Com licença!'] },
+      { emoji: '🎁', situation: 'Te regalan un juguete muy lindo. ¿Qué decís?', correct: 'Muito obrigado!', options: ['Muito obrigado!', 'Boa noite!', 'Tchau!'] },
+      { emoji: '🤝', situation: 'Llega un amigo nuevo a jugar. ¿Qué decís?', correct: 'Oi, tudo bem?', options: ['Oi, tudo bem?', 'Até amanhã!', 'Boa noite!'] }
+    ];
+
+    // =========================================================================
+    // NUEVO JUEGO 16: DIAS DA SEMANA E MESES DO ANO
+    // =========================================================================
+    const DIAS_QUIZ = [
+      { emoji: '📆', q: 'Qual dia vem depois de Domingo?', es: '¿Qué día viene después del Domingo?', correct: 'Segunda-feira', options: ['Segunda-feira', 'Sexta-feira', 'Sábado'] },
+      { emoji: '📆', q: 'Qual dia vem depois de Segunda-feira?', es: '¿Qué día viene después del Lunes?', correct: 'Terça-feira', options: ['Terça-feira', 'Domingo', 'Quinta-feira'] },
+      { emoji: '📆', q: 'Qual dia vem depois de Terça-feira?', es: '¿Qué día viene después del Martes?', correct: 'Quarta-feira', options: ['Quarta-feira', 'Sábado', 'Segunda-feira'] },
+      { emoji: '🎉', q: 'Qual dia vem depois de Quinta-feira?', es: '¿Qué día viene después del Jueves?', correct: 'Sexta-feira', options: ['Sexta-feira', 'Terça-feira', 'Quarta-feira'] },
+      { emoji: '🥳', q: 'Qual dia vem depois de Sexta-feira?', es: '¿Qué día viene después del Viernes?', correct: 'Sábado', options: ['Sábado', 'Segunda-feira', 'Quinta-feira'] },
+      { emoji: '☀️', q: 'Qual dia vem depois de Sábado?', es: '¿Qué día viene después del Sábado?', correct: 'Domingo', options: ['Domingo', 'Quarta-feira', 'Sexta-feira'] }
+    ];
+
+    const MESES_QUIZ = [
+      { emoji: '🎆', q: 'Qual é o PRIMEIRO mês do ano?', es: '¿Cuál es el PRIMER mes del año?', correct: 'Janeiro', options: ['Janeiro', 'Dezembro', 'Maio'] },
+      { emoji: '🎭', q: 'Qual mês vem depois de Janeiro?', es: '¿Qué mes viene después de Enero?', correct: 'Fevereiro', options: ['Fevereiro', 'Julho', 'Outubro'] },
+      { emoji: '🎅', q: 'Em que mês comemoramos o Natal?', es: '¿En qué mes celebramos Navidad?', correct: 'Dezembro', options: ['Dezembro', 'Março', 'Agosto'] },
+      { emoji: '🌸', q: 'Qual mês vem depois de Agosto?', es: '¿Qué mes viene después de Agosto?', correct: 'Setembro', options: ['Setembro', 'Fevereiro', 'Abril'] },
+      { emoji: '🎃', q: 'Qual mês vem antes de Novembro?', es: '¿Qué mes viene antes de Noviembre?', correct: 'Outubro', options: ['Outubro', 'Junho', 'Janeiro'] },
+      { emoji: '☀️', q: 'Qual mês está bem no meio do ano (mês 6)?', es: '¿Qué mes es el número 6?', correct: 'Junho', options: ['Junho', 'Novembro', 'Janeiro'] }
+    ];
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let currentRoom = null;
+    let studentId = 'st_' + Math.random().toString(36).substr(2, 6);
+    let myRole = null;
+    let lastPhase = null;
+    let lastScore = 0;
+    let lastSpinId = null;
+    let lastSentenceRoundId = null;
+    let lastCountRoundId = null;
+    let lastSylRoundId = null;
+    let lastSoundRoundId = null;
+    let lastFeedRoundId = null;
+    let lastHabRoundId = null;
+    let lastMixRoundId = null;
+    let lastPergRoundId = null;
+    let lastPluRoundId = null;
+    let lastSauRoundId = null;
+    let lastCalRoundId = null;
+    let sentencePointer = 0;
+
+    let soloState = {
+      score: 0, deck: [], flipped: [], dobble: null, desaparecio: null, rotation: 0,
+      frases: null, numeros: null, silabas: null, sons: null, alimentar: null, habitat: null, cores: null,
+      perguntas: null, plural: null, saudacoes: null, calendario: null
+    };
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSfx(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      if (type === 'pop') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(420, now); osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+        gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09); osc.start(now); osc.stop(now + 0.09);
+      } else if (type === 'flip') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.12);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12); osc.start(now); osc.stop(now + 0.12);
+      } else if (type === 'magic') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(650, now); osc.frequency.exponentialRampToValueAtTime(180, now + 0.35);
+        gain.gain.setValueAtTime(0.28, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35); osc.start(now); osc.stop(now + 0.35);
+      } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+          const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = 'triangle'; o.connect(g); g.connect(audioCtx.destination);
+          o.frequency.setValueAtTime(freq, now + i * 0.08); g.gain.setValueAtTime(0.2, now + i * 0.08); g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.08 + 0.25);
+          o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.25);
+        });
+      } else if (type === 'wrong') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(190, now); osc.frequency.linearRampToValueAtTime(130, now + 0.22);
+        gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22); osc.start(now); osc.stop(now + 0.22);
+      }
+    }
+
+    function lanzarConfeti() {
+      if (typeof confetti === 'function') confetti({ particleCount: 75, spread: 65, origin: { y: 0.65 } });
+    }
+
+    function hablarPortugues(texto) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const cleanText = texto.replace(/[\u{1F300}-\u{1F9FF}]/gu, '');
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'pt-BR'; utterance.rate = 0.85;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function createRoomAsTeacher() {
+      myRole = 'teacher';
+      currentRoom = Math.floor(1000 + Math.random() * 9000).toString();
+      document.getElementById('teacher-room-code').innerText = currentRoom;
+      document.getElementById('screen-login').classList.add('hidden');
+      document.getElementById('screen-teacher').classList.remove('hidden');
+      db.ref('rooms/' + currentRoom).set({ mode: 'memotest', activeTurnStudent: null });
+      startNewMemotest(); listenStudents(); listenRoomAsTeacher();
+    }
+
+    const ALL_MODES = ['memotest', 'dobble', 'desaparecio', 'roleta', 'caza', 'frases', 'numeros', 'silabas', 'sons', 'alimentar', 'habitat', 'cores', 'perguntas', 'plural', 'saudacoes', 'calendario'];
+
+    function setGameMode(mode) {
+      db.ref('rooms/' + currentRoom + '/mode').set(mode);
+      ALL_MODES.forEach(m => {
+        document.getElementById(`teacher-controls-${m}`).classList.toggle('hidden', m !== mode);
+        const btn = document.getElementById(`btn-mode-${m}`);
+        btn.className = m === mode
+          ? 'px-2.5 py-1.5 rounded-xl font-bold text-xs bg-amber-500 text-white btn-game'
+          : 'px-2.5 py-1.5 rounded-xl font-bold text-xs bg-gray-200 text-gray-700 btn-game';
+      });
+      if (mode === 'memotest') startNewMemotest();
+      if (mode === 'dobble') startNewDobble();
+      if (mode === 'desaparecio') startNewDisappearRound();
+      if (mode === 'caza') nextMission('simon');
+      if (mode === 'frases') startNewSentenceRound();
+      if (mode === 'numeros') startNewCountRound();
+      if (mode === 'silabas') startNewSyllableRound();
+      if (mode === 'sons') startNewSoundRound();
+      if (mode === 'alimentar') startNewFeedRound();
+      if (mode === 'habitat') startNewHabitatRound();
+      if (mode === 'cores') startNewColorMixRound();
+      if (mode === 'perguntas') startNewPerguntaRound();
+      if (mode === 'plural') startNewPluralRound();
+      if (mode === 'saudacoes') startNewSaudacaoRound();
+      if (mode === 'calendario') startNewCalendarioRound('dias');
+    }
+
+    function listenRoomAsTeacher() {
+      db.ref(`rooms/${currentRoom}`).on('value', snap => {
+        const room = snap.val(); if (!room) return;
+        if (room.memotest && room.memotest.deck) renderTeacherMemotest(room.memotest.deck);
+        if (room.frases) renderTeacherFrasesPreview(room.frases);
+        if (room.numeros) renderTeacherNumerosPreview(room.numeros);
+        if (room.silabas) renderTeacherSilabasPreview(room.silabas);
+        if (room.sons) renderTeacherSonsPreview(room.sons);
+        if (room.alimentar) renderTeacherAlimentarPreview(room.alimentar);
+        if (room.habitat) renderTeacherHabitatPreview(room.habitat);
+        if (room.cores) renderTeacherCoresPreview(room.cores);
+        if (room.perguntas) renderTeacherPerguntasPreview(room.perguntas);
+        if (room.plural) renderTeacherPluralPreview(room.plural);
+        if (room.saudacoes) renderTeacherSaudacoesPreview(room.saudacoes);
+        if (room.calendario) renderTeacherCalendarioPreview(room.calendario);
+      });
+    }
+
+    // JUEGO 1: MEMOTEST
+    function buildColorMemotestDeck(cat, pairsCount) {
+      const pool = cat === 'todos' ? VOCABULARIO : VOCABULARIO.filter(i => i.cat === cat);
+      const selected = [...pool].sort(() => 0.5 - Math.random()).slice(0, pairsCount);
+      const colors = [...CARD_COLORS].sort(() => 0.5 - Math.random()).slice(0, pairsCount * 2);
+      return [...selected, ...selected].sort(() => 0.5 - Math.random()).map((item, idx) => ({ ...item, uid: idx, color: colors[idx], flipped: false, matched: false }));
+    }
+    function startNewMemotest() {
+      const cat = document.getElementById('memo-cat').value;
+      const pairs = parseInt(document.getElementById('memo-size').value, 10);
+      const deck = buildColorMemotestDeck(cat, pairs);
+      db.ref('rooms/' + currentRoom + '/memotest').set({ deck, flippedIndices: [] });
+      renderTeacherMemotest(deck);
+    }
+    function renderTeacherMemotest(deck) {
+      document.getElementById('teacher-memotest-grid').innerHTML = deck.map((card, idx) => `
+        <button onclick="flipCard(${idx})" class="p-2.5 rounded-2xl border-2 btn-game ${card.flipped || card.matched ? 'bg-white border-teal-500' : `${card.color.bg} ${card.color.border} ${card.color.text}`} text-center">
+          <div class="text-xs font-bold uppercase opacity-90">Carta ${card.color.pt}</div>
+          <div class="text-2xl my-0.5">${card.emoji}</div>
+          <div class="text-xs font-bold">${card.pt}</div>
+          <div class="text-[10px] mt-0.5 font-bold">${card.matched ? '✅ Par listo' : (card.flipped ? '👁️ Abierta' : '🔒 Cerrada')}</div>
+        </button>`).join('');
+    }
+    function flipCard(index) {
+      if (myRole === 'solo') { flipSoloCard(index); return; }
+      db.ref('rooms/' + currentRoom + '/memotest').once('value', snap => {
+        const data = snap.val(); if (!data) return;
+        let deck = data.deck; let flipped = data.flippedIndices || [];
+        if (deck[index].matched || flipped.includes(index) || flipped.length >= 2) return;
+        playSfx('flip'); deck[index].flipped = true; flipped.push(index); hablarPortugues(deck[index].pt);
+        db.ref('rooms/' + currentRoom + '/memotest').set({ deck, flippedIndices: flipped });
+        if (myRole === 'teacher') renderTeacherMemotest(deck);
+        if (flipped.length === 2) {
+          const [i1, i2] = flipped;
+          setTimeout(() => {
+            if (deck[i1].id === deck[i2].id) { deck[i1].matched = true; deck[i2].matched = true; playSfx('win'); lanzarConfeti(); }
+            else { deck[i1].flipped = false; deck[i2].flipped = false; playSfx('wrong'); }
+            db.ref('rooms/' + currentRoom + '/memotest').set({ deck, flippedIndices: [] });
+            if (myRole === 'teacher') renderTeacherMemotest(deck);
+          }, 1450);
+        }
+      });
+    }
+
+    // JUEGO 2: DOBBLE
+    function generateDobbleRoundData() {
+      const shuffled = [...VOCABULARIO].sort(() => 0.5 - Math.random());
+      const matchItem = shuffled[0];
+      return { matchId: matchItem.id, matchPt: matchItem.pt, cardA: [matchItem, shuffled[1], shuffled[2], shuffled[3]].sort(() => 0.5 - Math.random()), cardB: [matchItem, shuffled[4], shuffled[5], shuffled[6]].sort(() => 0.5 - Math.random()), roundId: Date.now(), winner: null };
+    }
+    function startNewDobble() {
+      const round = generateDobbleRoundData(); db.ref('rooms/' + currentRoom + '/dobble').set(round);
+      document.getElementById('teacher-dobble-preview').innerHTML = `<p class="text-sm text-gray-500">Objeto repetido:</p><p class="text-2xl font-bold text-orange-600 mt-1">${round.cardA.find(i => i.id === round.matchId).emoji} ${round.matchPt}</p>`;
+    }
+
+    // JUEGO 3: ¿QUÉ DESAPARECIÓ?
+    function startNewDisappearRound() {
+      const cat = document.getElementById('disappear-cat').value;
+      const pool = cat === 'todos' ? VOCABULARIO : VOCABULARIO.filter(i => i.cat === cat);
+      const shuffled = [...pool].sort(() => 0.5 - Math.random()).slice(0, 4);
+      const missingIndex = Math.floor(Math.random() * 4);
+      db.ref('rooms/' + currentRoom + '/students').once('value', snap => { snap.forEach(c => db.ref(`rooms/${currentRoom}/students/${c.key}/lastAnswer`).remove()); });
+      db.ref('rooms/' + currentRoom + '/desaparecio').set({ items: shuffled, missingIndex, phase: 'showing', roundId: Date.now() });
+      document.getElementById('teacher-preview-items').innerHTML = shuffled.map((item, idx) => `<div class="p-2.5 rounded-2xl border-2 ${idx === missingIndex ? 'border-rose-400 bg-rose-50' : 'border-gray-200 bg-white'}"><div class="text-3xl">${item.emoji}</div><div class="font-bold text-xs mt-1">${item.pt}</div>${idx === missingIndex ? '<span class="inline-block mt-1 text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-bold">Se oculta</span>' : ''}</div>`).join('');
+    }
+    function hideOneObject() { db.ref('rooms/' + currentRoom + '/desaparecio/phase').set('hidden'); }
+    function revealMissingObject() {
+      db.ref('rooms/' + currentRoom + '/desaparecio/phase').set('revealed');
+      db.ref('rooms/' + currentRoom + '/desaparecio').once('value', snap => { const d = snap.val(); hablarPortugues(d.items[d.missingIndex].pt); lanzarConfeti(); });
+    }
+
+    // JUEGO 4: RULETA
+    function spinRoulette() {
+      playSfx('magic');
+      const challenge = DESAFIOS_RULETA[Math.floor(Math.random() * DESAFIOS_RULETA.length)];
+      db.ref('rooms/' + currentRoom + '/roleta').set({ challenge, spinId: Date.now() });
+      document.getElementById('teacher-roulette-result').innerHTML = `<p class="text-pink-700 text-xl">${challenge.pt}</p><p class="text-gray-500 text-sm mt-1">(${challenge.es})</p>`;
+      setTimeout(() => hablarPortugues(challenge.pt), 3600);
+    }
+
+    // JUEGO 5: TESORO / SIMÓN
+    function nextMission(type) {
+      const list = type === 'tesouro' ? MISIONES_TESORO : MISIONES_SIMON;
+      const mission = list[Math.floor(Math.random() * list.length)];
+      db.ref('rooms/' + currentRoom + '/students').once('value', snap => { snap.forEach(c => db.ref(`rooms/${currentRoom}/students/${c.key}/lastAnswer`).remove()); });
+      db.ref('rooms/' + currentRoom + '/caza').set({ type: type === 'tesouro' ? '🔍 Caça ao Tesouro' : '🗣️ O Mestre Mandou', mission, missionId: Date.now() });
+      document.getElementById('teacher-mission-preview').innerHTML = `<span class="text-3xl">${mission.emoji}</span><p class="text-xl text-amber-800 mt-1">${mission.pt}</p><p class="text-xs text-gray-500">${mission.es}</p>`;
+      hablarPortugues(mission.pt);
+    }
+
+    // JUEGO 6: FRASES
+    function buildSentenceRoundData() {
+      const t = FRASES_DB[sentencePointer % FRASES_DB.length]; sentencePointer++;
+      const bank = t.words.map((w, origIdx) => ({ ...w, origIdx, used: false })).sort(() => 0.5 - Math.random());
+      if (bank[0].origIdx === 0 && bank[1].origIdx === 1) [bank[0], bank[2]] = [bank[2], bank[0]];
+      return { roundId: Date.now(), ...t, bank, step: 0, completed: false };
+    }
+    function startNewSentenceRound() { const d = buildSentenceRoundData(); db.ref(`rooms/${currentRoom}/frases`).set(d); hablarPortugues(d.words.map(w => w.text).join(' ')); }
+    function speakTeacherSentence() { db.ref(`rooms/${currentRoom}/frases`).once('value', s => { if (s.val()) hablarPortugues(s.val().words.map(w => w.text).join(' ')); }); }
+    function renderTeacherFrasesPreview(d) {
+      const b = document.getElementById('teacher-frases-preview'); if (!b || !d) return;
+      b.innerHTML = `<span class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-0.5 rounded-full mb-1">${d.category}</span><div class="text-4xl my-1">${d.subjectEmoji} + ${d.targetEmoji}</div><p class="text-xl font-bold text-amber-900">"${d.words.map(w => w.text).join(' ')}"</p>`;
+    }
+    function renderStudentFrases(data) {
+      if (!data) return;
+      const isNew = lastSentenceRoundId !== data.roundId; lastSentenceRoundId = data.roundId;
+      document.getElementById('st-frase-category').innerText = data.category;
+      document.getElementById('st-frase-meaning').innerText = `Significa: "${data.meaning}"`;
+      document.getElementById('st-scene-decor').innerText = data.decor;
+      document.getElementById('st-scene-subject-emoji').innerText = data.subjectEmoji;
+      document.getElementById('st-scene-target-emoji').innerText = data.targetEmoji;
+      const subEl = document.getElementById('st-scene-subject'); subEl.className = 'relative z-10 flex flex-col items-center transition-all';
+      if (data.completed) subEl.classList.add(data.animClass);
+      if (isNew) hablarPortugues(data.words.map(w => w.text).join(' '));
+      for (let i = 0; i < 3; i++) {
+        const slot = document.getElementById(`st-slot-${i}`);
+        if (i < data.step) { const w = data.words[i]; slot.className = `magnetic-slot filled h-24 rounded-2xl flex flex-col items-center justify-center p-1.5 ${w.color}`; slot.innerHTML = `<span class="text-3xl">${w.emoji}</span><span class="font-bold text-xs mt-0.5">${w.text}</span>`; }
+        else { const n = i === data.step; slot.className = `magnetic-slot ${n ? 'active-next' : ''} h-24 rounded-2xl flex flex-col items-center justify-center p-1.5`; slot.innerHTML = `<span class="text-xs font-bold ${n ? 'text-amber-600' : 'text-slate-400'}">${i+1}</span>`; }
+      }
+      document.getElementById('st-sentence-bank').innerHTML = data.bank.map((item, bIdx) => `<button id="st-word-btn-${bIdx}" onclick="selectStudentWordCard(${bIdx})" ${item.used ? 'disabled' : ''} class="${item.used ? 'opacity-25 bg-slate-200' : `${item.color} btn-game`} rounded-2xl p-2.5 flex flex-col items-center justify-center border-2"><span class="text-3xl mb-0.5">${item.emoji}</span><span class="font-bold text-xs">${item.text}</span></button>`).join('');
+      if (myRole === 'solo') document.getElementById('solo-frases-next').classList.toggle('hidden', !data.completed);
+    }
+    function repeatStudentSentence() { if (myRole === 'solo' && soloState.frases) { hablarPortugues(soloState.frases.words.map(w => w.text).join(' ')); return; } speakTeacherSentence(); }
+    function selectStudentWordCard(bIdx) {
+      const proc = (d, save, win) => {
+        if (!d || d.completed) return; const item = d.bank[bIdx]; if (!item || item.used) return; hablarPortugues(item.text);
+        if (item.origIdx !== d.step) { playSfx('wrong'); return; }
+        playSfx('flip'); d.bank[bIdx].used = true; d.step++;
+        if (d.step === 3) { d.completed = true; playSfx('win'); lanzarConfeti(); win(); setTimeout(() => hablarPortugues(d.words.map(w => w.text).join(' ')), 250); }
+        save(d);
+      };
+      if (myRole === 'solo') proc(soloState.frases, renderStudentFrases, () => { soloState.score++; document.getElementById('display-student-score').innerText = soloState.score; });
+      else { const r = db.ref(`rooms/${currentRoom}/frases`); r.once('value', s => proc(s.val(), u => r.set(u), () => db.ref(`rooms/${currentRoom}/students/${studentId}/score`).transaction(c => (c || 0) + 1))); }
+    }
+
+    // JUEGOS 7-12 (COMPACTOS)
+    function buildCountRoundData() {
+      const theme = COUNT_THEMES[Math.floor(Math.random() * COUNT_THEMES.length)]; const target = Math.floor(Math.random() * 10) + 1;
+      const choices = [PT_NUMBERS.find(x => x.n === target), ...PT_NUMBERS.filter(x => x.n !== target).sort(() => 0.5 - Math.random()).slice(0, 2)].sort(() => 0.5 - Math.random());
+      return { roundId: Date.now(), theme, target, question: `Quantos ${theme.plural} você vê?`, choices, winner: null };
+    }
+    function startNewCountRound() { const d = buildCountRoundData(); db.ref(`rooms/${currentRoom}/numeros`).set(d); hablarPortugues(d.question); }
+    function renderTeacherNumerosPreview(d) { const b = document.getElementById('teacher-numeros-preview'); if (b && d) b.innerHTML = `<p class="text-sm text-gray-500">${d.question}</p><p class="text-3xl font-bold text-indigo-700">${d.target} ${d.theme.emoji}</p>`; }
+    function renderStudentNumeros(d) {
+      if (!d) return; const isNew = lastCountRoundId !== d.roundId; lastCountRoundId = d.roundId;
+      document.getElementById('st-count-question').innerText = d.question; document.getElementById('st-count-feedback').innerText = d.winner ? `🎉 ¡${d.winner} contó ${d.target}!` : '';
+      if (isNew) { hablarPortugues(d.question); document.getElementById('st-count-stage').innerHTML = Array(d.target).fill(`<span class="animate-pop text-4xl">${d.theme.emoji}</span>`).join('');
+        document.getElementById('st-count-options').innerHTML = d.choices.map(c => `<button onclick="checkSimpleChoice('numeros', ${c.n === d.target}, '${c.word}')" class="bg-amber-300 border-2 border-amber-200 rounded-2xl p-3.5 btn-game flex flex-col items-center"><span class="text-3xl font-bold">${c.n}</span><span class="text-xs font-bold">${c.word}</span></button>`).join(''); }
+    }
+    function repeatCountPrompt() { hablarPortugues(document.getElementById('st-count-question').innerText); }
+
+    function buildSyllableRoundData() { const i = SILABAS_DB[Math.floor(Math.random() * SILABAS_DB.length)]; return { roundId: Date.now(), ...i, options: [i.missing, ...i.distractors].sort(() => 0.5 - Math.random()), solvedBy: null }; }
+    function startNewSyllableRound() { const d = buildSyllableRoundData(); db.ref(`rooms/${currentRoom}/silabas`).set(d); hablarPortugues(d.full); }
+    function renderTeacherSilabasPreview(d) { const b = document.getElementById('teacher-silabas-preview'); if (b && d) b.innerHTML = `<div class="text-4xl">${d.emoji}</div><p class="text-2xl font-bold text-sky-900">[${d.missing}]${d.rest}</p>`; }
+    function renderStudentSilabas(d) {
+      if (!d) return; const isNew = lastSylRoundId !== d.roundId; lastSylRoundId = d.roundId;
+      document.getElementById('st-syl-emoji').innerText = d.emoji; document.getElementById('st-syl-rest').innerText = d.rest;
+      document.getElementById('st-syl-slot').innerText = d.solvedBy ? d.missing : '?';
+      document.getElementById('st-syl-feedback').innerText = d.solvedBy ? `🎉 ¡${d.solvedBy} formó "${d.full}"!` : '';
+      if (isNew) { hablarPortugues(d.full); document.getElementById('st-syl-bubbles').innerHTML = d.options.map(s => `<button onclick="checkSimpleChoice('silabas', '${s}' === '${d.missing}', '${d.full}')" class="animate-bubble bg-sky-500 border-4 border-sky-200 text-white rounded-full h-24 w-24 mx-auto btn-game text-2xl font-bold">${s}</button>`).join(''); }
+    }
+    function repeatStudentSyllable() { const d = myRole === 'solo' ? soloState.silabas : null; if (d) hablarPortugues(d.full); }
+
+    function buildSoundRoundData() { const sh = [...SONS_DB].sort(() => 0.5 - Math.random()); return { roundId: Date.now(), target: sh[0], options: sh.slice(0, 4).sort(() => 0.5 - Math.random()), winner: null }; }
+    function startNewSoundRound() { const d = buildSoundRoundData(); db.ref(`rooms/${currentRoom}/sons`).set(d); hablarPortugues(d.target.clue); }
+    function renderTeacherSonsPreview(d) { const b = document.getElementById('teacher-sons-preview'); if (b && d) b.innerHTML = `<p class="text-2xl font-bold text-lime-800">${d.target.emoji} ${d.target.pt} ("${d.target.clue}")</p>`; }
+    function renderStudentSons(d) {
+      if (!d) return; const isNew = lastSoundRoundId !== d.roundId; lastSoundRoundId = d.roundId;
+      document.getElementById('st-sound-clue-text').innerText = `"${d.target.clue}"`; document.getElementById('st-sound-feedback').innerText = d.winner ? `🎉 ¡${d.winner} acertó!` : '';
+      if (isNew) { hablarPortugues(d.target.clue); document.getElementById('st-sound-options').innerHTML = d.options.map(o => `<button onclick="checkSimpleChoice('sons', '${o.id}' === '${d.target.id}', '${o.pt}')" class="bg-white border-4 border-lime-200 rounded-3xl p-4 btn-game flex flex-col items-center"><span class="text-5xl">${o.emoji}</span><span class="font-bold text-base">${o.pt}</span></button>`).join(''); }
+    }
+    function playCurrentSoundClue() { hablarPortugues(document.getElementById('st-sound-clue-text').innerText); }
+
+    function buildFeedRoundData() { const m = ALIMENTAR_DB[Math.floor(Math.random() * ALIMENTAR_DB.length)]; return { roundId: Date.now(), ...m, foods: [...FOOD_POOL].sort(() => 0.5 - Math.random()), fedBy: null }; }
+    function startNewFeedRound() { const d = buildFeedRoundData(); db.ref(`rooms/${currentRoom}/alimentar`).set(d); hablarPortugues(d.prompt); }
+    function renderTeacherAlimentarPreview(d) { const b = document.getElementById('teacher-alimentar-preview'); if (b && d) b.innerHTML = `<div class="text-4xl">${d.charEmoji} ➡️ ${d.targetEmoji}</div><p class="font-bold">${d.prompt}</p>`; }
+    function renderStudentAlimentar(d) {
+      if (!d) return; const isNew = lastFeedRoundId !== d.roundId; lastFeedRoundId = d.roundId;
+      document.getElementById('st-feed-character').innerText = d.charEmoji; document.getElementById('st-feed-prompt').innerText = d.prompt;
+      document.getElementById('st-feed-feedback').innerText = d.fedBy ? `😋 ¡Nham nham! ¡${d.fedBy}!` : '';
+      if (isNew) { hablarPortugues(d.prompt); document.getElementById('st-feed-grid').innerHTML = d.foods.map(f => `<button onclick="checkSimpleChoice('alimentar', '${f.id}' === '${d.targetId}', '${f.pt}')" class="bg-white border-4 border-amber-200 rounded-3xl p-3 btn-game flex flex-col items-center"><span class="text-4xl">${f.emoji}</span><span class="font-bold text-xs">${f.pt}</span></button>`).join(''); }
+    }
+    function repeatFeedPrompt() { hablarPortugues(document.getElementById('st-feed-prompt').innerText); }
+
+    function buildHabitatRoundData() { const i = HABITAT_DB[Math.floor(Math.random() * HABITAT_DB.length)]; return { roundId: Date.now(), ...i, options: [...i.options].sort(() => 0.5 - Math.random()), winner: null }; }
+    function startNewHabitatRound() { const d = buildHabitatRoundData(); db.ref(`rooms/${currentRoom}/habitat`).set(d); hablarPortugues(d.question); }
+    function renderTeacherHabitatPreview(d) { const b = document.getElementById('teacher-habitat-preview'); if (b && d) b.innerHTML = `<div class="text-4xl">${d.emoji}</div><p class="font-bold">${d.question}</p>`; }
+    function renderStudentHabitat(d) {
+      if (!d) return; const isNew = lastHabRoundId !== d.roundId; lastHabRoundId = d.roundId;
+      document.getElementById('st-hab-emoji').innerText = d.emoji; document.getElementById('st-hab-question').innerText = d.question;
+      document.getElementById('st-hab-feedback').innerText = d.winner ? `🎉 ¡Muy bien, ${d.winner}!` : '';
+      if (isNew) { hablarPortugues(d.question); document.getElementById('st-hab-options').innerHTML = d.options.map(o => `<button onclick="checkSimpleChoice('habitat', '${o.id}' === '${d.correctId}', '${o.pt}')" class="bg-white border-4 border-emerald-200 rounded-3xl p-4 btn-game flex flex-col items-center"><span class="text-5xl">${o.emoji}</span><span class="font-bold">${o.pt}</span></button>`).join(''); }
+    }
+    function repeatHabitatPrompt() { hablarPortugues(document.getElementById('st-hab-question').innerText); }
+
+    function buildColorMixRoundData() { const i = CORES_MIX_DB[Math.floor(Math.random() * CORES_MIX_DB.length)]; return { roundId: Date.now(), ...i, options: [...i.options].sort(() => 0.5 - Math.random()), question: `${i.c1.pt} mais ${i.c2.pt} dá que cor?`, winner: null }; }
+    function startNewColorMixRound() { const d = buildColorMixRoundData(); db.ref(`rooms/${currentRoom}/cores`).set(d); hablarPortugues(d.question); }
+    function renderTeacherCoresPreview(d) { const b = document.getElementById('teacher-cores-preview'); if (b && d) b.innerHTML = `<p class="font-bold">${d.c1.pt} + ${d.c2.pt} = ${d.target.pt}</p>`; }
+    function renderStudentCores(d) {
+      if (!d) return; const isNew = lastMixRoundId !== d.roundId; lastMixRoundId = d.roundId;
+      document.getElementById('st-mix-question').innerText = `${d.c1.pt} + ${d.c2.pt} = ?`;
+      document.getElementById('st-mix-c1').className = `w-16 h-16 rounded-full border-4 border-white shadow-md flex items-center justify-center font-bold text-xs ${d.c1.bg} ${d.c1.text}`; document.getElementById('st-mix-c1').innerText = d.c1.pt;
+      document.getElementById('st-mix-c2').className = `w-16 h-16 rounded-full border-4 border-white shadow-md flex items-center justify-center font-bold text-xs ${d.c2.bg} ${d.c2.text}`; document.getElementById('st-mix-c2').innerText = d.c2.pt;
+      document.getElementById('st-mix-feedback').innerText = d.winner ? `🎨 ¡${d.winner} creó ${d.target.pt}!` : '';
+      if (isNew) { hablarPortugues(d.question); document.getElementById('st-mix-options').innerHTML = d.options.map(o => `<button onclick="checkSimpleChoice('cores', '${o.id}' === '${d.target.id}', '${o.pt}')" class="bg-white border-4 border-slate-200 rounded-3xl p-3.5 btn-game flex flex-col items-center"><span class="w-12 h-12 rounded-full ${o.bg} border-2 border-white shadow mb-1.5"></span><span class="font-bold">${o.pt}</span></button>`).join(''); }
+    }
+    function repeatColorMixPrompt() { hablarPortugues(document.getElementById('st-mix-question').innerText); }
+
+    // =========================================================================
+    // NUEVO JUEGO 13: PERGUNTAS E RESPOSTAS
+    // =========================================================================
+    function buildPerguntaRoundData() {
+      const i = PERGUNTAS_DB[Math.floor(Math.random() * PERGUNTAS_DB.length)];
+      return { roundId: Date.now(), ...i, options: [...i.options].sort(() => 0.5 - Math.random()), winner: null };
+    }
+    function startNewPerguntaRound() { const d = buildPerguntaRoundData(); db.ref(`rooms/${currentRoom}/perguntas`).set(d); hablarPortugues(d.q); }
+    function renderTeacherPerguntasPreview(d) {
+      const b = document.getElementById('teacher-perguntas-preview');
+      if (b && d) b.innerHTML = `<div class="text-4xl">${d.emoji}</div><p class="text-xl font-bold text-cyan-900">${d.q}</p><p class="text-sm text-emerald-600 font-bold mt-1">Respuesta: ${d.correct}</p>${d.winner ? `<p class="text-xs text-gray-500 mt-1">🏆 ${d.winner}</p>` : ''}`;
+    }
+    function renderStudentPerguntas(d) {
+      if (!d) return; const isNew = lastPergRoundId !== d.roundId; lastPergRoundId = d.roundId;
+      document.getElementById('st-perg-emoji').innerText = d.emoji;
+      document.getElementById('st-perg-q').innerText = d.q;
+      document.getElementById('st-perg-es').innerText = `(${d.es})`;
+      document.getElementById('st-perg-feedback').innerText = d.winner ? `🎉 ¡${d.winner} respondió bien!` : '';
+      if (isNew) {
+        hablarPortugues(d.q);
+        document.getElementById('st-perg-options').innerHTML = d.options.map(o => `<button onclick="checkSimpleChoice('perguntas', '${o.replace(/'/g, "\\'")}' === '${d.correct.replace(/'/g, "\\'")}', '${o.replace(/'/g, "\\'")}')" class="bg-white border-4 border-cyan-200 rounded-2xl p-3.5 btn-game font-bold text-base sm:text-lg text-cyan-950">${o}</button>`).join('');
+      }
+    }
+    function repeatPerguntaPrompt() { hablarPortugues(document.getElementById('st-perg-q').innerText); }
+
+    // =========================================================================
+    // NUEVO JUEGO 14: SINGULAR E PLURAL
+    // =========================================================================
+    function buildPluralRoundData() {
+      const i = PLURAL_DB[Math.floor(Math.random() * PLURAL_DB.length)];
+      const isPlural = Math.random() > 0.5;
+      const count = isPlural ? (Math.floor(Math.random() * 2) + 2) : 1; // 2 o 3 para plural
+      const correct = isPlural ? i.plural : i.singular;
+      return { roundId: Date.now(), emoji: i.emoji, count, isPlural, correct, options: [i.singular, i.plural].sort(() => 0.5 - Math.random()), winner: null };
+    }
+    function startNewPluralRound() { const d = buildPluralRoundData(); db.ref(`rooms/${currentRoom}/plural`).set(d); hablarPortugues(d.correct); }
+    function renderTeacherPluralPreview(d) {
+      const b = document.getElementById('teacher-plural-preview');
+      if (b && d) b.innerHTML = `<div class="text-4xl">${Array(d.count).fill(d.emoji).join(' ')}</div><p class="text-xl font-bold text-violet-900 mt-1">${d.correct} (${d.isPlural ? 'Plural' : 'Singular'})</p>`;
+    }
+    function renderStudentPlural(d) {
+      if (!d) return; const isNew = lastPluRoundId !== d.roundId; lastPluRoundId = d.roundId;
+      document.getElementById('st-plu-emojis').innerHTML = Array(d.count).fill(`<span>${d.emoji}</span>`).join('');
+      document.getElementById('st-plu-feedback').innerText = d.winner ? `🎉 ¡${d.winner}: ${d.correct}!` : '';
+      if (isNew) {
+        document.getElementById('st-plu-options').innerHTML = d.options.map(o => `<button onclick="checkSimpleChoice('plural', '${o}' === '${d.correct}', '${o}')" class="bg-white border-4 border-violet-200 rounded-3xl p-4 btn-game font-bold text-xl text-violet-950">${o}</button>`).join('');
+      }
+    }
+    function repeatPluralPrompt() { const d = myRole === 'solo' ? soloState.plural : null; if (d) hablarPortugues(d.correct); }
+
+    // =========================================================================
+    // NUEVO JUEGO 15: ADIVINHE A SAUDAÇÃO
+    // =========================================================================
+    function buildSaudacaoRoundData() {
+      const i = SAUDACOES_DB[Math.floor(Math.random() * SAUDACOES_DB.length)];
+      return { roundId: Date.now(), ...i, options: [...i.options].sort(() => 0.5 - Math.random()), winner: null };
+    }
+    function startNewSaudacaoRound() { const d = buildSaudacaoRoundData(); db.ref(`rooms/${currentRoom}/saudacoes`).set(d); hablarPortugues(d.correct); }
+    function renderTeacherSaudacoesPreview(d) {
+      const b = document.getElementById('teacher-saudacoes-preview');
+      if (b && d) b.innerHTML = `<div class="text-4xl">${d.emoji}</div><p class="text-sm text-gray-600">${d.situation}</p><p class="text-xl font-bold text-amber-800 mt-1">${d.correct}</p>`;
+    }
+    function renderStudentSaudacoes(d) {
+      if (!d) return; const isNew = lastSauRoundId !== d.roundId; lastSauRoundId = d.roundId;
+      document.getElementById('st-sau-emoji').innerText = d.emoji;
+      document.getElementById('st-sau-situation').innerText = d.situation;
+      document.getElementById('st-sau-feedback').innerText = d.winner ? `🎉 ¡${d.winner}: ${d.correct}!` : '';
+      if (isNew) {
+        document.getElementById('st-sau-options').innerHTML = d.options.map(o => `<button onclick="checkSimpleChoice('saudacoes', '${o}' === '${d.correct}', '${o}')" class="bg-white border-4 border-yellow-300 rounded-2xl p-4 btn-game font-bold text-lg text-amber-950">${o}</button>`).join('');
+      }
+    }
+    function repeatSaudacaoPrompt() { const d = myRole === 'solo' ? soloState.saudacoes : null; if (d) hablarPortugues(d.correct); }
+
+    // =========================================================================
+    // NUEVO JUEGO 16: DIAS DA SEMANA E MESES DO ANO
+    // =========================================================================
+    function buildCalendarioRoundData(sub) {
+      const pool = sub === 'meses' ? MESES_QUIZ : (sub === 'dias' ? DIAS_QUIZ : (Math.random() > 0.5 ? DIAS_QUIZ : MESES_QUIZ));
+      const i = pool[Math.floor(Math.random() * pool.length)];
+      return { roundId: Date.now(), type: sub === 'meses' ? '🗓️ Meses do Ano' : '📆 Dias da Semana', ...i, options: [...i.options].sort(() => 0.5 - Math.random()), winner: null };
+    }
+    function startNewCalendarioRound(sub) { const d = buildCalendarioRoundData(sub); db.ref(`rooms/${currentRoom}/calendario`).set(d); hablarPortugues(d.q); }
+    function renderTeacherCalendarioPreview(d) {
+      const b = document.getElementById('teacher-calendario-preview');
+      if (b && d) b.innerHTML = `<div class="text-4xl">${d.emoji}</div><p class="text-lg font-bold text-red-900">${d.q}</p><p class="text-sm text-emerald-600 font-bold">Respuesta: ${d.correct}</p>`;
+    }
+    function renderStudentCalendario(d) {
+      if (!d) return; const isNew = lastCalRoundId !== d.roundId; lastCalRoundId = d.roundId;
+      document.getElementById('st-cal-badge').innerText = d.type;
+      document.getElementById('st-cal-emoji').innerText = d.emoji;
+      document.getElementById('st-cal-question').innerText = d.q;
+      document.getElementById('st-cal-es').innerText = `(${d.es})`;
+      document.getElementById('st-cal-feedback').innerText = d.winner ? `🎉 ¡${d.winner}: ${d.correct}!` : '';
+      if (isNew) {
+        hablarPortugues(d.q);
+        document.getElementById('st-cal-options').innerHTML = d.options.map(o => `<button onclick="checkSimpleChoice('calendario', '${o}' === '${d.correct}', '${o}')" class="bg-white border-4 border-red-200 rounded-2xl p-4 btn-game font-bold text-lg text-red-950">${o}</button>`).join('');
+      }
+    }
+    function repeatCalendarioPrompt() { hablarPortugues(document.getElementById('st-cal-question').innerText); }
+
+    // Helper genérico para verificar respuestas de los juegos 7-16
+    function checkSimpleChoice(mode, isCorrect, spokenText) {
+      hablarPortugues(spokenText);
+      if (!isCorrect) { playSfx('wrong'); return; }
+      playSfx('win'); lanzarConfeti();
+      if (myRole === 'solo') {
+        soloState.score++; document.getElementById('display-student-score').innerText = soloState.score;
+        setTimeout(() => initSoloGame(mode), 1300); return;
+      }
+      const ref = db.ref(`rooms/${currentRoom}/${mode}`);
+      ref.once('value', snap => {
+        const d = snap.val(); if (!d || d.winner || d.solvedBy || d.fedBy) return;
+        const myName = document.getElementById('display-student-name').innerText;
+        if (mode === 'silabas') ref.update({ solvedBy: myName });
+        else if (mode === 'alimentar') ref.update({ fedBy: myName });
+        else ref.update({ winner: myName });
+        const stRef = db.ref(`rooms/${currentRoom}/students/${studentId}`);
+        stRef.update({ lastAnswer: `✅ ${spokenText}` }); stRef.child('score').transaction(c => (c || 0) + 1);
+      });
+    }
+
+    // CONEXIÓN EN VIVO
+    function listenStudents() {
+      db.ref(`rooms/${currentRoom}`).on('value', snap => {
+        const room = snap.val(); if (!room) return;
+        const list = document.getElementById('students-list'); const activeId = room.activeTurnStudent; const students = room.students;
+        if (!students) { list.innerHTML = '<p class="text-gray-400 text-sm">Esperando que entren los alumnos...</p>'; return; }
+        list.innerHTML = Object.keys(students).map(k => {
+          const st = students[k]; const t = activeId === k;
+          return `<div class="p-3 rounded-2xl border-2 ${t ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white'}"><div class="flex justify-between items-center"><span class="font-bold">👦 ${st.name}</span><span class="bg-amber-200 text-amber-900 text-xs font-bold px-2 py-0.5 rounded-full">⭐ ${st.score || 0}</span></div><div class="text-xs mt-1 text-gray-600">${st.lastAnswer ? `Estado: <b>${st.lastAnswer}</b>` : 'En línea'}</div><button onclick="giveTurnTo('${k}')" class="mt-2 w-full text-xs font-bold py-1.5 rounded-xl btn-game ${t ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}">${t ? '🟢 Tiene el turno' : 'Dar turno (Memotest)'}</button></div>`;
+        }).join('');
+      });
+    }
+    function giveTurnTo(k) { db.ref(`rooms/${currentRoom}/activeTurnStudent`).set(k); }
+
+    function joinAsStudent() {
+      const name = document.getElementById('student-name').value.trim(); const code = document.getElementById('room-code-input').value.trim();
+      if (!name || !code) return alert("¡Escribí tu nombre y el código de la sala!");
+      db.ref('rooms/' + code).once('value', snap => {
+        if (!snap.exists()) return alert("No existe una sala con ese código.");
+        myRole = 'student'; currentRoom = code;
+        document.getElementById('display-student-name').innerText = name;
+        document.getElementById('screen-login').classList.add('hidden'); document.getElementById('screen-student').classList.remove('hidden');
+        const stRef = db.ref(`rooms/${currentRoom}/students/${studentId}`); stRef.set({ name, score: 0 }); stRef.onDisconnect().remove();
+        listenRoomAsStudent();
+      });
+    }
+
+    function listenRoomAsStudent() {
+      db.ref(`rooms/${currentRoom}/students/${studentId}/score`).on('value', snap => {
+        const sc = snap.val() || 0; if (sc > lastScore) { playSfx('win'); lanzarConfeti(); } lastScore = sc;
+        document.getElementById('display-student-score').innerText = sc;
+      });
+      db.ref(`rooms/${currentRoom}`).on('value', snap => {
+        const room = snap.val(); if (!room) return;
+        ALL_MODES.forEach(m => document.getElementById(`student-game-${m}`).classList.toggle('hidden', room.mode !== m));
+        if (room.mode === 'memotest' && room.memotest) renderStudentMemotest(room.memotest, room.activeTurnStudent === studentId);
+        if (room.mode === 'dobble' && room.dobble) renderStudentDobble(room.dobble);
+        if (room.mode === 'desaparecio' && room.desaparecio) renderStudentDesaparecio(room.desaparecio);
+        if (room.mode === 'roleta' && room.roleta) renderStudentRoulette(room.roleta);
+        if (room.mode === 'caza' && room.caza) renderStudentMission(room.caza);
+        if (room.mode === 'frases' && room.frases) renderStudentFrases(room.frases);
+        if (room.mode === 'numeros' && room.numeros) renderStudentNumeros(room.numeros);
+        if (room.mode === 'silabas' && room.silabas) renderStudentSilabas(room.silabas);
+        if (room.mode === 'sons' && room.sons) renderStudentSons(room.sons);
+        if (room.mode === 'alimentar' && room.alimentar) renderStudentAlimentar(room.alimentar);
+        if (room.mode === 'habitat' && room.habitat) renderStudentHabitat(room.habitat);
+        if (room.mode === 'cores' && room.cores) renderStudentCores(room.cores);
+        if (room.mode === 'perguntas' && room.perguntas) renderStudentPerguntas(room.perguntas);
+        if (room.mode === 'plural' && room.plural) renderStudentPlural(room.plural);
+        if (room.mode === 'saudacoes' && room.saudacoes) renderStudentSaudacoes(room.saudacoes);
+        if (room.mode === 'calendario' && room.calendario) renderStudentCalendario(room.calendario);
+      });
+    }
+
+    function renderStudentMemotest(data, isMyTurn) {
+      const b = document.getElementById('student-memo-banner');
+      b.innerText = myRole === 'solo' ? "🎨 Tocá dos cartas de colores" : (isMyTurn ? "🟢 ¡ES TU TURNO!" : "👀 Mirá qué colores se abren...");
+      b.className = myRole === 'solo' ? "py-2 px-3 rounded-2xl mb-4 font-bold bg-teal-100 text-teal-800" : (isMyTurn ? "py-2.5 px-3 rounded-2xl mb-4 font-bold text-lg bg-emerald-500 text-white animate-bounce" : "py-2 px-3 rounded-2xl mb-4 font-bold bg-slate-200 text-slate-600");
+      const can = myRole === 'solo' || isMyTurn;
+      document.getElementById('student-memotest-grid').innerHTML = data.deck.map((c, i) => {
+        const s = c.flipped || c.matched;
+        return `<div onclick="${can && !s ? `flipCard(${i})` : ''}" class="h-28 perspective ${can && !s ? 'cursor-pointer' : ''}"><div class="card-inner ${s ? 'card-flipped' : ''}"><div class="card-face ${c.color.bg} border-4 ${c.color.border} ${c.color.text}"><span class="text-base font-bold">${c.color.pt}</span></div><div class="card-face card-back bg-white border-4 ${c.matched ? 'border-emerald-500 bg-emerald-50' : 'border-teal-400'}"><span class="text-4xl">${c.emoji}</span><span class="text-xs font-bold">${c.pt}</span></div></div></div>`;
+      }).join('');
+    }
+    function renderStudentDobble(d) {
+      document.getElementById('student-dobble-feedback').innerText = d.winner ? `🎉 ¡${d.winner} encontró: ${d.matchPt}!` : "";
+      const c = items => `<div class="w-56 h-56 rounded-full bg-white border-8 border-orange-400 shadow-xl grid grid-cols-2 gap-2 p-5 items-center justify-items-center">${items.map((it, i) => `<button onclick="checkSimpleChoice('dobble', '${it.id}' === '${d.matchId}', '${it.pt}')" style="transform: rotate(${(i*17)-20}deg)" class="text-5xl hover:scale-125">${it.emoji}</button>`).join('')}</div>`;
+      document.getElementById('student-dobble-cards').innerHTML = c(d.cardA) + c(d.cardB);
+    }
+    function renderStudentDesaparecio(d) {
+      const k = `${d.roundId}_${d.phase}`; if (lastPhase === k) return; lastPhase = k;
+      const g = document.getElementById('student-items-grid'), a = document.getElementById('student-answer-buttons'), o = document.getElementById('student-options-container'), t = document.getElementById('student-instruction');
+      if (d.phase === 'showing') { t.innerText = "¡Memorizá! 👀"; a.classList.add('hidden'); g.innerHTML = d.items.map(i => `<div class="bg-white border-4 border-purple-200 rounded-3xl p-4"><div class="text-5xl">${i.emoji}</div><div class="font-bold text-sm">${i.pt}</div></div>`).join(''); }
+      else if (d.phase === 'hidden') { t.innerText = "¡Desapareció uno! 🙈"; g.innerHTML = d.items.map((i, idx) => idx === d.missingIndex ? `<div class="magic-curtain rounded-3xl h-32 flex items-center justify-center text-white text-5xl">❓</div>` : `<div class="bg-slate-50 border-2 rounded-3xl p-4"><div class="text-5xl">${i.emoji}</div></div>`).join('');
+        a.classList.remove('hidden'); o.innerHTML = d.items.map((i, idx) => `<button onclick="checkSimpleChoice('desaparecio', ${idx === d.missingIndex}, '${i.pt}')" class="bg-amber-300 border-2 border-amber-500 rounded-2xl p-3 flex items-center justify-center gap-2 btn-game"><span class="text-3xl">${i.emoji}</span><span class="font-bold">${i.pt}</span></button>`).join(''); }
+      else { t.innerText = `¡Era ${d.items[d.missingIndex].pt}! 🎉`; a.classList.add('hidden'); g.innerHTML = d.items.map((i, idx) => `<div class="rounded-3xl p-4 border-4 ${idx === d.missingIndex ? 'bg-emerald-100 border-emerald-500' : 'opacity-60'}"><div class="text-5xl">${i.emoji}</div><div class="font-bold">${i.pt}</div></div>`).join(''); }
+    }
+    function renderStudentRoulette(d) {
+      if (lastSpinId === d.spinId) return; lastSpinId = d.spinId; playSfx('magic');
+      soloState.rotation += 1440 + Math.floor(Math.random() * 360);
+      document.getElementById('roulette-wheel').style.transform = `rotate(${soloState.rotation}deg)`;
+      const t = document.getElementById('student-roulette-text'); t.innerText = "Girando... 🎰";
+      setTimeout(() => { playSfx('win'); lanzarConfeti(); t.innerHTML = `<div><p class="text-pink-700">${d.challenge.pt}</p><p class="text-xs text-gray-500 mt-1">${d.challenge.es}</p></div>`; hablarPortugues(d.challenge.pt); }, 3800);
+    }
+    function renderStudentMission(d) {
+      if (lastPhase === d.missionId) return; lastPhase = d.missionId;
+      document.getElementById('student-mission-badge').innerText = d.type; document.getElementById('student-mission-emoji').innerText = d.mission.emoji;
+      document.getElementById('student-mission-pt').innerText = d.mission.pt; document.getElementById('student-mission-es').innerText = d.mission.es;
+      const btn = document.getElementById('btn-mission-done'); btn.disabled = false; btn.innerText = "✅ ¡Listo! ¡Lo hice! 🏆"; btn.className = "w-full bg-emerald-500 text-white font-bold py-4 rounded-2xl text-xl btn-game";
+      hablarPortugues(d.mission.pt);
+    }
+    function completeMission() {
+      playSfx('win'); lanzarConfeti(); const btn = document.getElementById('btn-mission-done'); btn.disabled = true; btn.innerText = "⭐ ¡Excelente!"; btn.className = "w-full bg-amber-400 text-amber-950 font-bold py-4 rounded-2xl text-xl";
+      db.ref(`rooms/${currentRoom}/students/${studentId}/score`).transaction(c => (c || 0) + 1);
+    }
+
+    // MODO PRÁCTICA LIBRE
+    function startSoloPractice() {
+      myRole = 'solo'; document.getElementById('display-student-name').innerText = "Práctica Libre";
+      document.getElementById('screen-login').classList.add('hidden'); document.getElementById('screen-student').classList.remove('hidden');
+      document.getElementById('solo-menu-bar').classList.remove('hidden'); document.getElementById('solo-memo-reset').classList.remove('hidden'); document.getElementById('solo-roulette-btn').classList.remove('hidden');
+      initSoloGame('memotest');
+    }
+    function initSoloGame(g) {
+      ALL_MODES.forEach(m => document.getElementById(`student-game-${m}`).classList.toggle('hidden', m !== g));
+      if (g === 'memotest') { soloState.deck = buildColorMemotestDeck('todos', 4); soloState.flipped = []; renderStudentMemotest({ deck: soloState.deck }, true); }
+      if (g === 'dobble') { soloState.dobble = generateDobbleRoundData(); renderStudentDobble(soloState.dobble); }
+      if (g === 'desaparecio') { const s = [...VOCABULARIO].sort(() => 0.5 - Math.random()).slice(0, 4); soloState.desaparecio = { items: s, missingIndex: Math.floor(Math.random() * 4), phase: 'showing', roundId: Date.now() }; renderStudentDesaparecio(soloState.desaparecio); setTimeout(() => { if (myRole === 'solo') { soloState.desaparecio.phase = 'hidden'; renderStudentDesaparecio(soloState.desaparecio); } }, 3500); }
+      if (g === 'roleta') document.getElementById('student-roulette-text').innerText = "¡Tocá el botón rosa para girar!";
+      if (g === 'frases') { soloState.frases = buildSentenceRoundData(); renderStudentFrases(soloState.frases); }
+      if (g === 'numeros') { soloState.numeros = buildCountRoundData(); renderStudentNumeros(soloState.numeros); }
+      if (g === 'silabas') { soloState.silabas = buildSyllableRoundData(); renderStudentSilabas(soloState.silabas); }
+      if (g === 'sons') { soloState.sons = buildSoundRoundData(); renderStudentSons(soloState.sons); }
+      if (g === 'alimentar') { soloState.alimentar = buildFeedRoundData(); renderStudentAlimentar(soloState.alimentar); }
+      if (g === 'habitat') { soloState.habitat = buildHabitatRoundData(); renderStudentHabitat(soloState.habitat); }
+      if (g === 'cores') { soloState.cores = buildColorMixRoundData(); renderStudentCores(soloState.cores); }
+      if (g === 'perguntas') { soloState.perguntas = buildPerguntaRoundData(); renderStudentPerguntas(soloState.perguntas); }
+      if (g === 'plural') { soloState.plural = buildPluralRoundData(); renderStudentPlural(soloState.plural); }
+      if (g === 'saudacoes') { soloState.saudacoes = buildSaudacaoRoundData(); renderStudentSaudacoes(soloState.saudacoes); }
+      if (g === 'calendario') { soloState.calendario = buildCalendarioRoundData(); renderStudentCalendario(soloState.calendario); }
+    }
+    function flipSoloCard(i) {
+      const d = soloState.deck, f = soloState.flipped; if (d[i].matched || f.includes(i) || f.length >= 2) return;
+      playSfx('flip'); d[i].flipped = true; f.push(i); hablarPortugues(d[i].pt); renderStudentMemotest({ deck: d }, true);
+      if (f.length === 2) { const [a, b] = f; setTimeout(() => { if (d[a].id === d[b].id) { d[a].matched = true; d[b].matched = true; soloState.score++; document.getElementById('display-student-score').innerText = soloState.score; playSfx('win'); lanzarConfeti(); } else { d[a].flipped = false; d[b].flipped = false; playSfx('wrong'); } soloState.flipped = []; renderStudentMemotest({ deck: d }, true); }, 1300); }
+    }
+    function spinSoloRoulette() { renderStudentRoulette({ challenge: DESAFIOS_RULETA[Math.floor(Math.random() * DESAFIOS_RULETA.length)], spinId: Date.now() }); }
+  </script>
+</body>
+</html>
